@@ -670,6 +670,40 @@ Seen as a stale time on AOD, the time was set but not shown:
   halfway, for the minute. While dozing (`DigitRoll.still`, the hands'
   outline), the time now changes at once.
 
+## Look shared by every style (`CP4A.261105.040.A1`)
+
+No new host members. The look (`ClockLooks`) rides in the clock setting as axes,
+as the style options do, so the picker's sliders and `onFontAxesChanged` carry
+it.
+
+- Rotation turns the face's `timeView`, not the view SystemUI places. When
+  `ClockFacePlacement` measured the turned view, the bounds of the turned box
+  changed the drawn scale it reports. The time's parent stops clipping its
+  children once the time is turned. The face's own bounds may still clip a
+  wide time turned far.
+- The effect is a `RenderEffect.createRuntimeShaderEffect(shader, "content")`
+  on `timeView`. It is set again only when the view's size, the photo's
+  placement (`Backdrop.place`) or the colour change, and on every frame for a
+  shader that declares `time`. Uniforms an uploaded shader does not declare are
+  found once, by setting them (`IllegalArgumentException`), and skipped after
+  that. `GlassBackdrop` now follows every face, because any face can draw
+  through the photo. `StoredWallpaperGlass` reads the stored wallpaper only for
+  faces that want it.
+- Size on the always-on display scales the face's own view about its top
+  middle, together with the edge-to-edge fit. The pin's translation is divided
+  by the scene's scale alone, without the face's own. The face's own scale
+  leaves its top in place.
+- The wake spring takes over from SystemUI's doze fraction when that fraction
+  first falls from 1 (`WakeMotion`, driven by `Choreographer`). The face moves
+  from the top it was drawn at fully dozing to its awake top. The fraction goes
+  below 0 while the spring overshoots.
+- Uploaded files: the module's app gets `XposedService` through
+  `XposedServiceHelper` (libxposed `service` 102.0.0). It writes each upload
+  as a new remote file and names it in the remote preference group
+  `clock_files`. Hosts read it with `XposedInterface.openRemoteFile` and listen
+  to the group for changes. A font is copied into the host's cache, because
+  `Font.Builder` needs a file.
+
 ## Always-on display outline
 
 `ClockAnimations.doze(fraction)` is passed on to faces implementing

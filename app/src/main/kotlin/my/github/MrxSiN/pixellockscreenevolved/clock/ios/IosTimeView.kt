@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.view.View
 
 import kotlin.math.abs
@@ -176,6 +177,15 @@ internal class IosTimeView(context: Context) : View(context) {
     fun setColor(color: Int) {
         ink.color = color
         invalidate()
+    }
+
+    /** Sets the time in [typeface], or in SystemUI's clock font where it is null, and lays it out again. */
+    fun setTypeface(typeface: Typeface?) {
+        val next = typeface ?: FlexClockNumerals.typeface
+        if (paint.typeface === next) return
+        paint.typeface = next
+        relayoutAndReplace()
+        requestLayout()
     }
 
     /** Fades the filled time into its outline, from 0 filled to 1 outline only. */

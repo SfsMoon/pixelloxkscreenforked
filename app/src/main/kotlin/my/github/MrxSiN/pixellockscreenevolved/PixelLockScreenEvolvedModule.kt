@@ -29,6 +29,7 @@ import my.github.MrxSiN.pixellockscreenevolved.hook.Hooks
 import my.github.MrxSiN.pixellockscreenevolved.hook.HostPatch
 import my.github.MrxSiN.pixellockscreenevolved.hook.XposedHooks
 import my.github.MrxSiN.pixellockscreenevolved.hook.forFeature
+import my.github.MrxSiN.pixellockscreenevolved.host.ClockFiles
 import my.github.MrxSiN.pixellockscreenevolved.host.ClockRegistryInjector
 import my.github.MrxSiN.pixellockscreenevolved.host.GlassBackdrop
 import my.github.MrxSiN.pixellockscreenevolved.host.KeyguardAodWallpaper
@@ -148,6 +149,8 @@ class PixelLockScreenEvolvedModule : XposedModule() {
         val host = loaded.host
         val logger = AndroidLogger
         logger.info("${if (reloaded) "Reloading" else "Loading"} in ${host.packageName}")
+        // Fonts and shaders uploaded through the module's app are read through this load ([ClockFiles]).
+        ClockFiles.attach(this)
 
         val safeMode = SafeModeStore(File(loaded.dataDir, SAFE_MODE_FILE))
         if (!reloaded) {

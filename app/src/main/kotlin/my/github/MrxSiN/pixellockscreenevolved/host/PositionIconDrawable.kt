@@ -25,7 +25,7 @@ import android.graphics.drawable.Drawable
  */
 internal class PositionIconDrawable(private val sizePx: Int, glyph: Glyph = Glyph.TAB) : Drawable() {
 
-    enum class Glyph { TAB, DRAG, GLASS, BELL, FINGERPRINT }
+    enum class Glyph { TAB, DRAG, GLASS, BELL, FINGERPRINT, MOON, SPARKLE }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val path = Path().apply {
@@ -88,6 +88,27 @@ internal class PositionIconDrawable(private val sizePx: Int, glyph: Glyph = Glyp
                 addCircle(12f, 12f, 4f, Path.Direction.CW)
                 addCircle(12f, 12f, 2.5f, Path.Direction.CW)
                 addCircle(12f, 12f, 1f, Path.Direction.CW)
+            }
+            Glyph.MOON -> {
+                fillType = Path.FillType.EVEN_ODD
+                // A crescent: a disc with a smaller one taken out of its upper right.
+                addCircle(12f, 12f, 9f, Path.Direction.CW)
+                addCircle(16f, 8.5f, 7.5f, Path.Direction.CW)
+            }
+            Glyph.SPARKLE -> {
+                // A four-pointed star, its sides curved in, and a small one beside it.
+                moveTo(10f, 3f)
+                quadTo(10.8f, 10.2f, 17f, 11f)
+                quadTo(10.8f, 11.8f, 10f, 19f)
+                quadTo(9.2f, 11.8f, 3f, 11f)
+                quadTo(9.2f, 10.2f, 10f, 3f)
+                close()
+                moveTo(18f, 14f)
+                quadTo(18.4f, 17.6f, 21.5f, 18f)
+                quadTo(18.4f, 18.4f, 18f, 21.5f)
+                quadTo(17.6f, 18.4f, 14.5f, 18f)
+                quadTo(17.6f, 17.6f, 18f, 14f)
+                close()
             }
             Glyph.DRAG -> {
                 fillType = Path.FillType.EVEN_ODD

@@ -12,12 +12,11 @@ import android.view.View
 import java.util.concurrent.Executors
 
 import my.github.MrxSiN.pixellockscreenevolved.clock.Backdrop
-import my.github.MrxSiN.pixellockscreenevolved.clock.BackdropClockFace
 import my.github.MrxSiN.pixellockscreenevolved.core.Logger
 
 /**
  * The lock screen wallpaper as the wallpaper manager stores it, for glass to
- * show through ([BackdropClockFace]) where the photo SystemUI draws
+ * show through ([ClockFaceAdapter.wantsPhoto]) where the photo SystemUI draws
  * ([GlassBackdrop]) is not at hand: in Wallpaper & style's own preview, which
  * it never reaches, and on the lock screen until SystemUI draws a photo again.
  *
@@ -45,7 +44,7 @@ internal class StoredWallpaperGlass(
      * once it is read, while [stillWanted] says nothing better has come.
      */
     fun track(clock: ClockControllerAdapter, stillWanted: () -> Boolean = { true }) {
-        val faces = clock.faces.filter { it.viewFace is BackdropClockFace }
+        val faces = clock.faces.filter { it.wantsPhoto }
         if (faces.isEmpty()) return
         val context = faces.first().context
         worker.execute {
@@ -57,7 +56,7 @@ internal class StoredWallpaperGlass(
                 }
                 val shown = pictures ?: return@post
                 if (!stillWanted()) return@post
-                faces.forEach { face -> (face.viewFace as BackdropClockFace).setBackdrop(Placed(shown)) }
+                faces.forEach { face -> face.setBackdrop(Placed(shown)) }
             }
         }
     }

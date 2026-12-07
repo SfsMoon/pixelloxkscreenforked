@@ -2,6 +2,7 @@ package my.github.MrxSiN.pixellockscreenevolved.clock.ios
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.Gravity
@@ -19,6 +20,7 @@ import my.github.MrxSiN.pixellockscreenevolved.clock.DozingClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.EdgeToEdgeClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.ResizableClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockWeather
+import my.github.MrxSiN.pixellockscreenevolved.clock.TypefaceClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.WeatherClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.parts.DateLine
 import my.github.MrxSiN.pixellockscreenevolved.clock.parts.WideColumn
@@ -35,7 +37,7 @@ import my.github.MrxSiN.pixellockscreenevolved.clock.parts.WideColumn
 internal class IosClockFace(
     private val context: Context,
     showsInfo: Boolean,
-) : ResizableClockFace, AdjustableWidthClockFace, EdgeToEdgeClockFace, DozingClockFace, WeatherClockFace {
+) : ResizableClockFace, AdjustableWidthClockFace, EdgeToEdgeClockFace, DozingClockFace, WeatherClockFace, TypefaceClockFace {
 
     override val timeView = IosTimeView(context)
 
@@ -81,6 +83,10 @@ internal class IosClockFace(
     override fun setColor(color: Int) {
         timeView.setColor(color)
         info?.setColor(color)
+    }
+
+    override fun setUploadedTypeface(typeface: Typeface?) {
+        timeView.setTypeface(typeface)
     }
 
     override fun setDoze(fraction: Float) {

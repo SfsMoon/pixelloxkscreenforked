@@ -118,6 +118,9 @@ dependencies {
     // Hook side: provided by the framework at runtime, never packaged.
     compileOnly(libs.libxposed.api)
 
+    // App side: hands the hooks a font or shader a person uploads, as libxposed remote files.
+    implementation(libs.libxposed.service)
+
     // App side: finds the subject of a photo wallpaper for the depth effect.
     implementation(libs.onnxruntime.android)
 

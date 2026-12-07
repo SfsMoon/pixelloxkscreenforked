@@ -4,6 +4,29 @@
 
 ### Added
 
+- Every clock style can be turned to any angle from −180° to 180°: a
+  Rotation slider in the Size tab, or two fingers in the preview while the
+  Position tab is open, snapping to every 45° with a tick. The time is turned
+  inside the face, so its place and size on the lock screen are unchanged.
+- An **Always-on** tab for every clock style. **Digits** sets how the time is
+  drawn on the always-on display: as the style draws it, filled, or in outline.
+  Outline works on the faces that draw numerals. **Brightness** runs from 20% to
+  100%, **Size** from 50% to 150% of the awake size, and **Place** is System,
+  As awake or Centre.
+- Waking from the always-on display on a spring, as ColorOS does: the digits
+  fill from their always-on look and the clock moves straight to its awake
+  place, overshooting and settling. **Waking** (System or Spring), **Spring
+  stiffness** and **Spring bounce** are in the Always-on tab.
+- An **Effects** tab for every clock style. **Effect** draws the time through a
+  shader: Glass (the lock screen photo bent through each stroke's bevel), Hologram,
+  Neon, Chrome, or one the person uploads. The effect is off on the always-on
+  display.
+- A **Clock files** screen in the module's app, opened from the Effects tab or
+  the app list. It uploads a TTF or OTF font (**Font: Uploaded** in the Effects
+  tab) and an AGSL shader (**Effect: Uploaded**). Each file is checked before it
+  is accepted: the font must load and the shader must compile. The files reach
+  SystemUI and Wallpaper & style as libxposed remote files. The shader contract
+  is in `clock/parts/ClockShaders.kt`.
 - Poster Tall and Poster Bold clock styles: the time as one line of giant
   figures in fonts the module now ships (`assets/fonts/`). The hours and the
   minutes are each drawn solid, outlined or as glass, and the time's opacity

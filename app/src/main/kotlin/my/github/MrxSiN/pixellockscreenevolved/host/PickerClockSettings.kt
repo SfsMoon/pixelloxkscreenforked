@@ -1,5 +1,6 @@
 package my.github.MrxSiN.pixellockscreenevolved.host
 
+import my.github.MrxSiN.pixellockscreenevolved.clock.ClockLooks
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockFrame
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockStyle
 import my.github.MrxSiN.pixellockscreenevolved.core.Logger
@@ -63,7 +64,7 @@ internal class PickerClockSettings(
             api.putAxis(settings, ClockAxes.FRAME_SCALE_X_KEY, frame.scaleX)
             api.putAxis(settings, ClockAxes.FRAME_SCALE_Y_KEY, frame.scaleY)
             api.putAxis(settings, ClockAxes.FRAME_SHIFT_X_KEY, frame.shiftX)
-            style.options.forEach { option ->
+            ClockLooks.allOptions(style).forEach { option ->
                 val step = state.chosenOptionStep(option.key)
                     ?: state.storedAxis(option.key)?.takeIf { sameClock }?.let(option::stepOf)
                     ?: option.defaultStep

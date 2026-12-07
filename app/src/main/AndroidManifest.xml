@@ -2,8 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        The module has no screen of its own. Clock styles are offered in the
-        system's own Wallpaper & style picker, beside the clocks they join.
+        Clock styles are offered in the system's own Wallpaper & style picker,
+        beside the clocks they join. The module's one screen uploads a font and
+        a shader for them (files.ClockFilesActivity).
     -->
     <application
         android:allowBackup="false"
@@ -20,6 +21,23 @@
             downloaded app can be granted, and the service then answers only
             SystemUI's own uid. docs/depth-effect.md has the threat model.
         -->
+        <!--
+            Uploads a font or shader for the clocks. Exported so Wallpaper &
+            style's Effects tab can open it; it only reads what the person picks.
+            Listed in the launcher and as the module's settings in Vector.
+        -->
+        <activity
+            android:name=".files.ClockFilesActivity"
+            android:exported="true"
+            android:label="@string/clock_files_label"
+            android:theme="@android:style/Theme.DeviceDefault.DayNight">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".depth.SubjectMaskService"
             android:exported="true"

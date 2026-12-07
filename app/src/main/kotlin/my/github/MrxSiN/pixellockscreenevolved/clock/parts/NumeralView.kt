@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.view.animation.PathInterpolator
@@ -110,7 +111,25 @@ class NumeralView(context: Context, private var cut: FlexCut) : View(context) {
         if (next == doze) return
         doze = next
         digits.still = next > 0f
+        ink.outline = if (outlineOnAod) next else 0f
         restroke()
+    }
+
+    /** Whether the strokes are traced in outline as the display dozes, besides thinning. */
+    var outlineOnAod: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            ink.outline = if (value) doze else 0f
+            invalidate()
+        }
+
+    /** Sets the numerals in [typeface], or in Roboto Flex where it is null, and lays them out again. */
+    fun setTypeface(typeface: Typeface?) {
+        val next = typeface ?: FlexCut.typeface
+        if (paint.typeface === next) return
+        paint.typeface = next
+        resize()
     }
 
     /** Grows the strokes from the light cut to the awake one, as the lock screen appears. */

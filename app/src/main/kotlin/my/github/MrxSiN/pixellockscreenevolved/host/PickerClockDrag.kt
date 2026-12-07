@@ -14,8 +14,11 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.roundToInt
 
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockFrame
+import my.github.MrxSiN.pixellockscreenevolved.clock.ClockLooks
 
 /**
  * Drags the large clock itself in Wallpaper & style's preview while the clock
@@ -36,6 +39,10 @@ import my.github.MrxSiN.pixellockscreenevolved.clock.ClockFrame
  * picture is cropped; near its natural proportions it snaps to them with a tick
  * ([ClockFrame]). What was framed is chosen ([PickerClockState.chooseFrame])
  * as the finger lifts.
+ *
+ * Two fingers turn the time ([ClockLooks.ROTATION_KEY]), as a picture is
+ * turned, snapping with a tick to every eighth of a turn near it; the angle is
+ * chosen as the second finger lifts, and the rest of that touch moves nothing.
  *
  * Nothing can be moved down while the position is adaptive, though a framed
  * face can still be moved across and stretched. TalkBack and switch access move
@@ -63,6 +70,14 @@ internal class PickerClockDrag(
     private var dragging = false
     private var movesDown = false
 
+    /** Whether two fingers are turning the time, and whether they did during this touch, after which nothing else moves. */
+    private var rotating = false
+    private var rotated = false
+    private var startAngle = 0f
+    private var startDegrees = 0f
+    private var turnedTo = 0
+    private var squared = false
+
     /** The corner a stretch is dragging, as -1 or 1 across and down, or 0 while the whole clock is moved. */
     private var cornerX = 0
     private var cornerY = 0
@@ -88,7 +103,7 @@ internal class PickerClockDrag(
     private fun onTouch(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (!canMoveDown && !canFrame) return false
+                if (!canMoveDown && !canFrame && !canRotate) return false
                 val parent = view.parent as? View ?: return false
                 parent.parent?.requestDisallowInterceptTouchEvent(true)
                 ViewBounds.inWindow(parent, parentBounds)
@@ -104,10 +119,15 @@ internal class PickerClockDrag(
                 centred = false
                 naturalX = startFrame.scaleX == 1f
                 naturalY = startFrame.scaleY == 1f
+                rotated = false
                 dragging = true
                 return true
             }
-            MotionEvent.ACTION_MOVE -> if (dragging) {
+            MotionEvent.ACTION_POINTER_DOWN -> if (dragging && canRotate && event.pointerCount == 2) startTurn(event)
+            MotionEvent.ACTION_POINTER_UP -> if (rotating && event.pointerCount <= 2) endTurn()
+            MotionEvent.ACTION_MOVE -> if (rotating && event.pointerCount >= 2) {
+                turn(event)
+            } else if (dragging && !rotated) {
                 val dx = (event.rawX - startX) / scale
                 val dy = (event.rawY - startY) / scale
                 when {
@@ -120,6 +140,7 @@ internal class PickerClockDrag(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
                 dragging = false
+                if (rotating) endTurn()
                 guide.hide()
                 if (canFrame && face.frame != startFrame) state.chooseFrame(face.frame)
                 if (movesDown) {
@@ -134,6 +155,48 @@ internal class PickerClockDrag(
         }
         return dragging
     }
+
+    private val canRotate: Boolean get() = state.isEditingPosition && face.option(ClockLooks.ROTATION_KEY) != null
+
+    /** Starts turning the time from the angle between the two fingers of [event]; what one finger moved stays where it is. */
+    private fun startTurn(event: MotionEvent) {
+        rotating = true
+        rotated = true
+        startAngle = angleOf(event)
+        startDegrees = face.look.rotation
+        turnedTo = startDegrees.roundToInt()
+        squared = false
+        view.performHapticFeedback(HapticFeedbackConstants.GESTURE_START)
+    }
+
+    /** Turns the time by as far as the fingers have turned, snapping to every eighth of a turn near it. */
+    private fun turn(event: MotionEvent) {
+        val option = face.option(ClockLooks.ROTATION_KEY) ?: return
+        var degrees = wrap(startDegrees + angleOf(event) - startAngle)
+        val square = (degrees / SQUARE_DEGREES).roundToInt() * SQUARE_DEGREES
+        val near = abs(degrees - square) < SQUARE_SNAP_DEGREES
+        if (near && !squared) view.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
+        squared = near
+        if (near) degrees = square
+        val whole = degrees.roundToInt().coerceIn(-ClockLooks.MAX_ROTATION, ClockLooks.MAX_ROTATION)
+        if (whole == turnedTo) return
+        turnedTo = whole
+        face.setOption(option.key, (whole + ClockLooks.MAX_ROTATION).toFloat())
+    }
+
+    private fun endTurn() {
+        rotating = false
+        val option = face.option(ClockLooks.ROTATION_KEY) ?: return
+        state.chooseOption(option, turnedTo + ClockLooks.MAX_ROTATION)
+        view.announceForAccessibility(ClockLooks.degreesLabel(turnedTo))
+    }
+
+    /** The angle from the first finger of [event] to the second, in degrees. */
+    private fun angleOf(event: MotionEvent): Float =
+        Math.toDegrees(atan2((event.getY(1) - event.getY(0)).toDouble(), (event.getX(1) - event.getX(0)).toDouble())).toFloat()
+
+    /** [degrees] brought within a half turn either way. */
+    private fun wrap(degrees: Float): Float = ((degrees + 540f) % 360f) - 180f
 
     /** Takes the corner of the time's frame under [x], [y], in the face's own pixels, or none. */
     private fun pickCorner(x: Float, y: Float) {
@@ -407,6 +470,12 @@ internal class PickerClockDrag(
     }
 
     private companion object {
+        /** The turns the time snaps to: every eighth of a full one. */
+        const val SQUARE_DEGREES = 45f
+
+        /** How near one of those, in degrees, the time snaps to it. */
+        const val SQUARE_SNAP_DEGREES = 3f
+
         /** How near an anchor, in dp of the preview, the clock snaps to it. */
         const val SNAP_DP = 12f
 

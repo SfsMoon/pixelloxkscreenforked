@@ -5,6 +5,7 @@ import android.view.View
 
 import kotlin.math.abs
 
+import my.github.MrxSiN.pixellockscreenevolved.clock.AodPlace
 import my.github.MrxSiN.pixellockscreenevolved.clock.EdgeToEdgeClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.FaceSize
 import my.github.MrxSiN.pixellockscreenevolved.core.AndroidLogger
@@ -36,7 +37,12 @@ internal class ClockFacePlacement(
     private val layout: ClockLayout,
     /** Whether the large face keeps its awake place on the always-on display ([ClockStyle.keepsPlaceOnAod]). */
     private val keepsPlaceOnAod: Boolean = false,
+    /** Where and how large the look puts the large face on the always-on display, and whether it springs back. */
+    private val stance: AodStance = AodStance(),
 ) {
+
+    /** The top the large face was drawn at fully dozing, in window pixels, for a wake to spring from; NaN before it has been. */
+    private var aodTop = Float.NaN
 
     /** Where the face is drawn, measured again before each draw. */
     private val drawn = RectF()
@@ -163,21 +169,40 @@ internal class ClockFacePlacement(
         val scale = drawn.height() / view.height
         if (scale <= 0f) return
         if (doze == 0f) reportRestingScale(view, scale)
-        val awakePin = view.translationY + (awakeTop(view, doze) - drawn.top) / scale
-        var pinned = if (keepsPlaceOnAod) awakePin else AodClockMotion.placementCorrection(awakePin, doze)
-        if (doze > 0f) {
+        // The scene's scale alone, without the face's own ([fitAcrossScreen]), which leaves its top where it is:
+        // what a move of the face's translation is drawn at.
+        val moves = if (view.scaleY > 0f) scale / view.scaleY else scale
+        val awakeTop = awakeTop(view, doze)
+        val awakePin = view.translationY + (awakeTop - drawn.top) / moves
+        val springFrom = aodTop
+        var pinned = when {
+            // Waking on the look's spring ([WakeMotion]): from where it stood dozing straight to its awake place, as
+            // far along as the fraction; below 0, the spring's overshoot, past that place, away from where it came.
+            stance.springing && !springFrom.isNaN() ->
+                view.translationY + (awakeTop + (springFrom - awakeTop) * doze - drawn.top) / moves
+            keepsPlaceOnAod || stance.place == AodPlace.AWAKE -> awakePin
+            stance.place == AodPlace.CENTRE -> {
+                val centrePin = view.translationY + ((view.rootView.height - drawn.height()) / 2f - drawn.top) / moves
+                awakePin + (centrePin - awakePin) * AodClockMotion.towardAodPosition(doze)
+            }
+            else -> AodClockMotion.placementCorrection(awakePin, doze)
+        }
+        if (doze > 0f && !stance.springing) {
             // SystemUI's always-on place is made for its own clock, and a face kept in its awake place may stand
             // anywhere; one that would reach down to the fingerprint sensor is lifted to stand above the floor.
-            val bottom = drawn.bottom + (pinned - view.translationY) * scale
+            val bottom = drawn.bottom + (pinned - view.translationY) * moves
             val floor = LockScreenFloor.of(view)
-            if (bottom > floor) pinned -= (bottom - floor) / scale
+            if (bottom > floor) pinned -= (bottom - floor) / moves
         }
+        if (doze >= 1f && !stance.springing) aodTop = drawn.top + (pinned - view.translationY) * moves
         if (abs(view.translationY - pinned) >= SETTLED_PX) view.translationY = pinned
-        if (onDrawnScale != null) fitAcrossScreen(view, doze)
+        fitAcrossScreen(view, doze)
     }
 
     /**
-     * Shrinks an edge-to-edge face ([EdgeToEdgeClockFace]) as the display dozes,
+     * Scales the large face toward the size its look gives it on the always-on
+     * display ([AodStance.scale]) as the display dozes, and shrinks an
+     * edge-to-edge face ([EdgeToEdgeClockFace]) as the display dozes,
      * by as much as it would run past the screen's text margins: the scene draws
      * the clock larger on the always-on display than awake, and the time laid
      * out to span the awake column was cut off at the screen's edges there.
@@ -186,8 +211,10 @@ internal class ClockFacePlacement(
      */
     private fun fitAcrossScreen(view: View, doze: Float) {
         val room = view.rootView.width - 2 * EdgeToEdgeClockFace.EDGE_DP * view.resources.displayMetrics.density
-        val natural = drawn.width() / view.scaleX
-        val fit = if (doze > 0f && natural > room && room > 0f) room / natural else 1f
+        val aodScale = 1f + (stance.scale - 1f) * AodClockMotion.towardAodPosition(doze)
+        val natural = drawn.width() / view.scaleX * aodScale
+        val edgeFit = if (onDrawnScale != null && doze > 0f && natural > room && room > 0f) room / natural else 1f
+        val fit = edgeFit * aodScale
         if (abs(view.scaleX - fit) < SCALE_SETTLED) return
         view.pivotX = view.width / 2f
         view.pivotY = 0f

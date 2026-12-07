@@ -34,6 +34,7 @@ import my.github.MrxSiN.pixellockscreenevolved.clock.parts.SurfaceGlass
 import my.github.MrxSiN.pixellockscreenevolved.clock.parts.SurfaceLook
 import my.github.MrxSiN.pixellockscreenevolved.clock.ResizableClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.SmartspaceClockFace
+import my.github.MrxSiN.pixellockscreenevolved.clock.TypefaceClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.WeatherClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.parts.ClockThumbnail
 import my.github.MrxSiN.pixellockscreenevolved.clock.parts.DateLine
@@ -93,8 +94,8 @@ class PosterClockStyle(private val font: PosterFont, private val fonts: FontSour
     private fun typeface(context: Context): Typeface =
         fonts.typeface(context, font.asset) ?: Typeface.create("sans-serif-condensed", Typeface.BOLD)
 
-    private inner class Face(context: Context, private val size: FaceSize, typeface: Typeface) :
-        ClockFace, ResizableClockFace, DozingClockFace, WeatherClockFace, ConfigurableClockFace, EdgeToEdgeClockFace, BackdropClockFace, FramedClockFace, SmartspaceClockFace, LockScreenGlassFace {
+    private inner class Face(context: Context, private val size: FaceSize, private val typeface: Typeface) :
+        ClockFace, ResizableClockFace, DozingClockFace, WeatherClockFace, ConfigurableClockFace, EdgeToEdgeClockFace, BackdropClockFace, FramedClockFace, SmartspaceClockFace, LockScreenGlassFace, TypefaceClockFace {
 
         private val context = context
         private val shortSide = context.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }.toFloat()
@@ -194,6 +195,10 @@ class PosterClockStyle(private val font: PosterFont, private val fonts: FontSour
             if (scale <= 0f || abs(drawnScale - scale) < SCALE_STEP) return
             drawnScale = scale
             setSize(shownSize)
+        }
+
+        override fun setUploadedTypeface(typeface: Typeface?) {
+            time.setTypeface(typeface ?: this.typeface)
         }
 
         override fun setBackdrop(backdrop: Backdrop?) {

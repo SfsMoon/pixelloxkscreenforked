@@ -4,6 +4,7 @@ import android.content.Context
 
 import java.io.PrintWriter
 
+import my.github.MrxSiN.pixellockscreenevolved.clock.ClockLooks
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockFrame
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockStyle
 import my.github.MrxSiN.pixellockscreenevolved.clock.FaceSize
@@ -22,6 +23,9 @@ internal class ClockControllerAdapter(
 ) {
 
     private val initialTheme = api.theme(isDarkTheme = true, seedColor = api.seedColor(settings))
+
+    /** The style's own options and those of the look every style shares ([ClockLooks]). */
+    private val options = ClockLooks.allOptions(style)
 
     private val large = face(FaceSize.LARGE)
     private val small = face(FaceSize.SMALL)
@@ -46,7 +50,7 @@ internal class ClockControllerAdapter(
                 ),
             )
         }
-        style.options.forEach { option ->
+        options.forEach { option ->
             val stored = api.axis(settings, option.key)
             faces.forEach { it.setOption(option.key, stored) }
         }
@@ -136,7 +140,7 @@ internal class ClockControllerAdapter(
         size = size,
         sizeSteps = style.sizeSteps,
         movable = style.isMovable,
-        options = style.options,
+        options = options,
         keepsPlaceOnAod = style.keepsPlaceOnAod,
         followsLarge = style.smallFaceFollowsLarge,
         context = context,

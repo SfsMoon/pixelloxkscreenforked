@@ -12,12 +12,11 @@ import java.util.WeakHashMap
 import java.util.concurrent.Executors
 
 import my.github.MrxSiN.pixellockscreenevolved.clock.Backdrop
-import my.github.MrxSiN.pixellockscreenevolved.clock.BackdropClockFace
 import my.github.MrxSiN.pixellockscreenevolved.core.Logger
 
 /**
- * The lock screen photo behind every face that draws through it
- * ([BackdropClockFace]), as glass does.
+ * The lock screen photo behind every face, for those that draw through it
+ * ([ClockFaceAdapter.setBackdrop]), as glass does.
  *
  * Each new photo ([LockWallpaperFeed]) is shrunk and blurred once, off the main
  * thread, and handed to the faces with where it stands on screen, worked out on
@@ -49,10 +48,10 @@ internal class GlassBackdrop(
     /** Shows the photo through every face of [clock] that draws through one. */
     fun track(clock: ClockControllerAdapter) {
         main.post {
+            // Every face: any can be given a shader that draws through the photo ([ClockFaceAdapter.setBackdrop]).
             clock.faces.forEach { face ->
-                val drawn = face.viewFace as? BackdropClockFace ?: return@forEach
                 if (face in faces) return@forEach
-                val follower = Follower(face, drawn) { previews.showsOtherWallpaper(clock.controller) }
+                val follower = Follower(face) { previews.showsOtherWallpaper(clock.controller) }
                 faces[face] = follower
                 follower.show(photo)
             }
@@ -85,7 +84,6 @@ internal class GlassBackdrop(
     /** One face drawn through the photo, and what keeps it drawn where the photo is. */
     private inner class Follower(
         private val face: ClockFaceAdapter,
-        private val drawn: BackdropClockFace,
         private val overOtherWallpaper: () -> Boolean,
     ) {
         private val faceToWindow = Matrix()
@@ -100,7 +98,7 @@ internal class GlassBackdrop(
         }
 
         fun show(photo: Photo?) {
-            drawn.setBackdrop(photo?.let { Placed(it) })
+            face.setBackdrop(photo?.let { Placed(it) })
         }
 
         fun invalidate() {

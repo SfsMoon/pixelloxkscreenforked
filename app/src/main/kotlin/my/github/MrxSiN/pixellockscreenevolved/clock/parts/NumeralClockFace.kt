@@ -1,6 +1,7 @@
 package my.github.MrxSiN.pixellockscreenevolved.clock.parts
 
 import android.content.Context
+import android.graphics.Typeface
 import android.text.format.DateFormat
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +14,8 @@ import my.github.MrxSiN.pixellockscreenevolved.clock.ClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockWeather
 import my.github.MrxSiN.pixellockscreenevolved.clock.DozingClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.ExpressiveClockFace
+import my.github.MrxSiN.pixellockscreenevolved.clock.OutliningClockFace
+import my.github.MrxSiN.pixellockscreenevolved.clock.TypefaceClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.WeatherClockFace
 
 /**
@@ -30,7 +33,7 @@ abstract class NumeralClockFace(
     protected val context: Context,
     /** The face's own date line, or null for a face that leaves the date to SystemUI. */
     protected val date: DateLine?,
-) : ClockFace, DozingClockFace, ExpressiveClockFace, WeatherClockFace {
+) : ClockFace, DozingClockFace, ExpressiveClockFace, WeatherClockFace, OutliningClockFace, TypefaceClockFace {
 
     protected val shortSide: Float = context.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }.toFloat()
 
@@ -58,6 +61,14 @@ abstract class NumeralClockFace(
 
     override fun setDoze(fraction: Float) {
         numerals.forEach { it.setDoze(fraction) }
+    }
+
+    override fun setOutlineOnAod(outline: Boolean) {
+        numerals.forEach { it.outlineOnAod = outline }
+    }
+
+    override fun setUploadedTypeface(typeface: Typeface?) {
+        numerals.forEach { it.setTypeface(typeface) }
     }
 
     override fun enter() = numerals.forEach(NumeralView::playEnter)

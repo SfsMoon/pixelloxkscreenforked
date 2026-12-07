@@ -116,6 +116,15 @@ internal class PosterTimeView(context: Context, private val font: PosterFont, ty
     private val widest = Path()
     private var inset = 0
 
+    /** Sets the figures in [typeface] from now on, outlining them again. */
+    fun setTypeface(typeface: Typeface) {
+        if (paint.typeface === typeface) return
+        paint.typeface = typeface
+        inkMeasured = false
+        resize()
+        requestLayout()
+    }
+
     fun setTime(hour: String, minute: String) {
         if (hour == hourText && minute == minuteText) return
         val widthBefore = lineWidth

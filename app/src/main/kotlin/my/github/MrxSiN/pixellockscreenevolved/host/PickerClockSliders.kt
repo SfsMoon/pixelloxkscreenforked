@@ -1,14 +1,18 @@
 package my.github.MrxSiN.pixellockscreenevolved.host
 
+import android.content.Context
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 
 import kotlin.math.roundToInt
 
+import my.github.MrxSiN.pixellockscreenevolved.clock.ClockLooks
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockOption
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockStyle
 import my.github.MrxSiN.pixellockscreenevolved.core.Logger
@@ -42,7 +46,7 @@ internal class PickerClockSliders(
     private val styles = styles.associateBy { it.id }
 
     /** Every option any style offers, once per key, with the tab it is shown in: styles sharing a key share its slider. */
-    private val optionTabs: Map<String, ClockOption.Tab> = styles.flatMap { it.options }.distinctBy { it.key }.associate { it.key to it.tab }
+    private val optionTabs: Map<String, ClockOption.Tab> = styles.flatMap(ClockLooks::allOptions).distinctBy { it.key }.associate { it.key to it.tab }
 
     override fun install(classLoader: ClassLoader) {
         val sliders = try {
@@ -102,12 +106,13 @@ internal class PickerClockSliders(
                 (PickerClockState.SheetTab.of(tab)?.let(tabRows::get) ?: rows).addView(it.row.row)
             }
         }
+        tabRows[PickerClockState.SheetTab.EFFECTS]?.addView(uploadRow(context))
         var steps = 0
         var optionsShownFor: ClockStyle? = null
         val onStyle = { style: ClockStyle? ->
             positionTab?.isAvailable = style?.isMovable == true
             tabRows.keys.forEach { tab ->
-                positionTab?.setAvailable(tab, style?.options?.any { PickerClockState.SheetTab.of(it.tab) == tab } == true)
+                positionTab?.setAvailable(tab, style?.let(ClockLooks::allOptions)?.any { PickerClockState.SheetTab.of(it.tab) == tab } == true)
             }
             if (style !== optionsShownFor) {
                 optionsShownFor = style
@@ -124,12 +129,28 @@ internal class PickerClockSliders(
         PickerSizeTab(sizeContent, rows, position, tabRows, largeSwitch, sliders, previewed, state, onStyle, logger)
     }
 
+    /** A link under the Effects tab's sliders to the module's screen where a font or shader is uploaded ([ClockFiles]). */
+    private fun uploadRow(context: Context): View = TextView(context).apply {
+        text = UPLOAD_LABEL
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, UPLOAD_TEXT_SP)
+        val pad = PickerRows.dp(context, UPLOAD_PADDING_DP)
+        setPadding(pad, pad, pad, pad)
+        TypedValue().takeIf { context.theme.resolveAttribute(android.R.attr.colorAccent, it, true) }?.let { setTextColor(it.data) }
+        isClickable = true
+        isFocusable = true
+        setOnClickListener {
+            if (!ClockFiles.openUploads(context)) Toast.makeText(context, UPLOAD_FALLBACK, Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** A slider row for the option stored under [key], for whichever style is previewed. */
     private fun optionRow(sliders: PickerSliderApi, sheet: View, key: String, presetSlider: View): OptionRow? {
         val row = sliderRow(sheet, key) ?: return null
         followColours(sliders, presetSlider, row.slider)
         return OptionRow(sliders, row, key).also { option ->
             sliders.onValueChange(row.slider) { value, fromUser -> option.onValue(value.roundToInt(), fromUser) }
+            // A step chosen elsewhere, as the time is turned with two fingers in the preview, moves the slider too.
+            state.onAxesChosen { option.followChoice() }
         }
     }
 
@@ -138,13 +159,25 @@ internal class PickerClockSliders(
 
         private var option: ClockOption? = null
 
+        /** The step the slider stands at. */
+        private var shownStep = -1
+
         fun showFor(style: ClockStyle?) {
-            val shown = style?.options?.firstOrNull { it.key == key }
+            val shown = style?.let(ClockLooks::allOptions)?.firstOrNull { it.key == key }
             option = shown
             row.row.visibility = if (shown == null) View.GONE else View.VISIBLE
             if (shown == null) return
             val stored = state.storedAxis(key)?.takeIf { state.storedClockId() == style.id }
             val step = state.chosenOptionStep(key) ?: shown.stepOf(stored)
+            sliders.configure(row.slider, 0f, shown.lastStep.toFloat(), 1f, step.toFloat())
+            label(shown, step)
+        }
+
+        /** Moves the slider to the step chosen for its option, where that is not where it stands. */
+        fun followChoice() {
+            val shown = option ?: return
+            val step = state.chosenOptionStep(key) ?: return
+            if (step == shownStep) return
             sliders.configure(row.slider, 0f, shown.lastStep.toFloat(), 1f, step.toFloat())
             label(shown, step)
         }
@@ -156,6 +189,7 @@ internal class PickerClockSliders(
         }
 
         private fun label(option: ClockOption, step: Int) {
+            shownStep = step
             row.label.text = option.describe(step)
             row.label.contentDescription = row.label.text
             row.slider.contentDescription = option.label
@@ -171,6 +205,10 @@ internal class PickerClockSliders(
 
     companion object {
         private const val SIZE_LABEL = "Clock size"
+        private const val UPLOAD_LABEL = "Upload a font or shader…"
+        private const val UPLOAD_FALLBACK = "Open Clock files from the app list to upload a font or shader."
+        private const val UPLOAD_TEXT_SP = 16f
+        private const val UPLOAD_PADDING_DP = 16f
 
         /**
          * A copy of the Style tab's "Clock face width" row, labelled [label],
