@@ -60,7 +60,10 @@ data class ClockLook(
     val uploadedFont: Boolean = false,
 )
 
-/** A shader drawn over the time ([my.github.MrxSiN.pixellockscreenevolved.clock.parts.ClockShaders]). */
+/**
+ * A shader drawn over the time ([my.github.MrxSiN.pixellockscreenevolved.clock.parts.ClockShaders]).
+ * The clock setting stores an effect by its place in this list, so a new one is only ever added at its end.
+ */
 enum class ClockEffect(val label: String, val animated: Boolean) {
     NONE("None", false),
     GLASS("Glass", false),
@@ -70,4 +73,7 @@ enum class ClockEffect(val label: String, val animated: Boolean) {
 
     /** The AGSL uploaded through the module's app. */
     CUSTOM("Uploaded", false),
+
+    /** An old vector monitor: the time as glowing outlines, one colour, bent and lined like a CRT. */
+    PHOSPHOR("Phosphor", true),
 }

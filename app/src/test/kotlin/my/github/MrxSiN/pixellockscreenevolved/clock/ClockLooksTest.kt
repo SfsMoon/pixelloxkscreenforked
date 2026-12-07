@@ -42,6 +42,14 @@ class ClockLooksTest {
     }
 
     @Test
+    fun anEffectKeepsTheStepItWasStoredAt() {
+        assertEquals(
+            listOf("NONE", "GLASS", "HOLOGRAM", "NEON", "CHROME", "CUSTOM", "PHOSPHOR"),
+            ClockEffect.entries.map { it.name },
+        )
+    }
+
+    @Test
     fun theRotationSliderRunsAWholeTurnByTheDegree() {
         val rotation = options.first { it.key == ClockLooks.ROTATION_KEY }
         assertEquals(361, rotation.values.size)
@@ -54,7 +62,7 @@ class ClockLooksTest {
     @Test
     fun aStepOutOfRangeIsHeldToTheEnds() {
         val look = ClockLooks.look(mapOf(ClockLooks.EFFECT_KEY to 99, ClockLooks.FONT_KEY to 1))
-        assertEquals(ClockEffect.CUSTOM, look.effect)
+        assertEquals(ClockEffect.entries.last(), look.effect)
         assertTrue(look.uploadedFont)
     }
 }

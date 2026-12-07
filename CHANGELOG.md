@@ -31,7 +31,9 @@
   Nothing is stored until Save.
 - An **Effects** tab for every clock style. **Effect** draws the time through a
   shader: Glass (the lock screen photo bent through each stroke's bevel), Hologram,
-  Neon, Chrome, or one the person uploads. The effect is off on the always-on
+  Neon, Chrome, Phosphor (an old vector monitor: the time as glowing green
+  outlines, bent like CRT glass, with scan lines, a rolling bar and a faint
+  flicker), or one the person uploads. The effect is off on the always-on
   display.
 - A **Clock files** screen in the module's app, opened from the Effects tab or
   the app list. It uploads a TTF or OTF font (**Font: Uploaded** in the Effects

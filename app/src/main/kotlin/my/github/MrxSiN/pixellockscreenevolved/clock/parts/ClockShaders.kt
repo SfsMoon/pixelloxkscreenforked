@@ -39,6 +39,7 @@ object ClockShaders {
         ClockEffect.HOLOGRAM -> HOLOGRAM
         ClockEffect.NEON -> NEON
         ClockEffect.CHROME -> CHROME
+        ClockEffect.PHOSPHOR -> PHOSPHOR
     }
 
     /** Why [source] cannot be drawn as a clock's shader, or null where it declares what it must. */
@@ -137,6 +138,44 @@ half4 main(float2 p) {
     half alpha = clamp(a + outer, 0.0, 1.0);
     half3 colour = core * a + neon * outer;
     return half4(min(colour, half3(alpha)), alpha);
+}
+"""
+
+    /**
+     * An old vector monitor's phosphor: the time drawn only as its outlines, in one green, bent outward
+     * like the glass of a CRT, glowing, crossed by scan lines with a faint bar rolling down and a
+     * faint flicker.
+     */
+    private const val PHOSPHOR = HEADER + """
+// How strongly q lies on the edge of a stroke: its coverage against its neighbours' at width w.
+float edge(float2 q, float w) {
+    half c = coverage(q);
+    half around = (coverage(q + float2(w, 0.0)) + coverage(q - float2(w, 0.0))
+        + coverage(q + float2(0.0, w)) + coverage(q - float2(0.0, w))) * 0.25;
+    return clamp(abs(c - around) * 4.0, 0.0, 1.0);
+}
+
+half4 main(float2 p) {
+    float2 res = max(resolution, float2(1.0));
+    float2 uv = p / res - 0.5;
+    // The CRT's glass: the picture bulges toward the middle.
+    float2 bent = uv * (1.0 - 0.08 * dot(uv, uv));
+    float2 q = (bent + 0.5) * res;
+    float w = res.y * 0.01 + 1.0;
+    float line = edge(q, w);
+    float glow = 0.0;
+    for (int i = 0; i < 8; i++) {
+        float angle = 6.2831 * float(i) / 8.0;
+        glow += edge(q + float2(cos(angle), sin(angle)) * w * 2.5, w);
+    }
+    glow = glow / 8.0;
+    float scan = 0.72 + 0.28 * sin(p.y * 2.1);
+    float roll = 1.0 + 0.18 * smoothstep(0.92, 1.0, fract(uv.y * 0.6 - time * 0.12));
+    float flicker = 0.97 + 0.03 * sin(time * 9.0) * sin(time * 13.7);
+    half3 phosphor = half3(0.25, 1.0, 0.45);
+    half alpha = clamp((line + glow * 0.6) * scan * roll * flicker, 0.0, 1.0);
+    half3 colour = mix(phosphor, half3(0.85, 1.0, 0.9), line * 0.4);
+    return half4(colour * alpha, alpha);
 }
 """
 
