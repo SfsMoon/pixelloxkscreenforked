@@ -292,7 +292,12 @@ internal class PosterTimeView(context: Context, private val font: PosterFont, ty
         return true
     }
 
-    /** Sets the text size for [numeralHeight] and [maxWidth] in the awake cut, and outlines the figures again. */
+    /**
+     * Sets the text size for [numeralHeight] and [maxWidth] in the awake cut,
+     * outlines the figures again and redraws them. The redraw is needed even where
+     * the line keeps its width: on the always-on display nothing else redraws the
+     * view, so a new minute was outlined and never shown.
+     */
     private fun resize() {
         paint.fontVariationSettings = awakeCut()
         paint.textSize = PROBE_SIZE
@@ -310,6 +315,7 @@ internal class PosterTimeView(context: Context, private val font: PosterFont, ty
         figuresHeight = figures.height() * scaleY
         inset = ceil(figuresHeight * ROOM_TO_HEIGHT).toInt()
         outline()
+        invalidate()
     }
 
     /** Outlines both runs in the cut shown now, placed by the awake cut's advances so nothing shifts as it thins. */

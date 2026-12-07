@@ -646,6 +646,30 @@ layout clips the time to its box, so the digits roll out of and into it. On the 
 the roll ran at about 30 frames a second. The depth layer holds its answer on
 whether the subject may stand in front of the time while `ClockFace.isChanging`.
 
+## Minute on the always-on display (`CP4A.261105.040.A1`)
+
+While dozing, no `ACTION_TIME_TICK` reaches SystemUI. `DozeUi` sets a wakeup
+alarm each minute and calls `DozeServiceHost.dozeTimeTick()`, which writes
+`KeyguardRepositoryImpl._dozeTimeTick`. `KeyguardViewMediator.setupLocked`
+collects `KeyguardInteractor.dozeTimeTick` and sends message 301 to
+`KeyguardUpdateMonitor`'s handler. That runs `onTimeChanged`, then
+`ClockEventController$keyguardUpdateMonitorCallback$1.refreshTime`, then
+`ClockFaceEvents.onTimeTick` on both faces. So module faces receive the minute
+on AOD too.
+
+Seen as a stale time on AOD, the time was set but not shown:
+
+- `PosterTimeView.setTime` outlined the new figures and requested a layout
+  only when the line's width changed. Its width is that of the widest time, so
+  the layout never changed and the view was never redrawn. Awake, the glass and
+  `followMoves` redraw it often enough to hide this. On AOD nothing else does.
+  `resize()` now invalidates.
+- The digit roll (`DigitRoll`, 600ms) and the analog hands' spring start on the
+  tick. The wake lock `DozeUi` takes covers only the tick, and the panel keeps
+  the frame drawn with it. A roll could leave the old minute, or a digit
+  halfway, for the minute. While dozing (`DigitRoll.still`, the hands'
+  outline), the time now changes at once.
+
 ## Always-on display outline
 
 `ClockAnimations.doze(fraction)` is passed on to faces implementing

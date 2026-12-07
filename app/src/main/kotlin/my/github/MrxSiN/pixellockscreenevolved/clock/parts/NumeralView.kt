@@ -109,6 +109,7 @@ class NumeralView(context: Context, private var cut: FlexCut) : View(context) {
         val next = fraction.coerceIn(0f, 1f)
         if (next == doze) return
         doze = next
+        digits.still = next > 0f
         restroke()
     }
 

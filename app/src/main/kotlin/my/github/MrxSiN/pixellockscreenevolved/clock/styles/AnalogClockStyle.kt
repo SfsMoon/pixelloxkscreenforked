@@ -133,13 +133,18 @@ class AnalogClockStyle : ClockStyle {
                 invalidate()
             }
 
-        /** Moves the hands to the time now, stepping on with a little bounce where the dial is on screen. */
+        /**
+         * Moves the hands to the time now, stepping on with a little bounce where the
+         * dial is on screen awake. On the always-on display they jump: the panel keeps
+         * only the frame drawn with the minute's tick.
+         */
         fun showNow() {
             val now = Calendar.getInstance()
             val hour = Dial.hourAngle(now[Calendar.HOUR], now[Calendar.MINUTE])
             val minute = Dial.minuteAngle(now[Calendar.MINUTE])
-            if (!placed || !isAttachedToWindow || !isShown) {
+            if (!placed || !isAttachedToWindow || !isShown || ink.outline > 0f) {
                 placed = true
+                motion?.cancel()
                 place(hour, minute)
                 return
             }

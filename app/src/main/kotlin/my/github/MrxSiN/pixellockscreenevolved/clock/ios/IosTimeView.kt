@@ -181,6 +181,7 @@ internal class IosTimeView(context: Context) : View(context) {
     /** Fades the filled time into its outline, from 0 filled to 1 outline only. */
     fun setOutline(fraction: Float) {
         ink.outline = fraction
+        digits.still = fraction > 0f
         invalidate()
     }
 

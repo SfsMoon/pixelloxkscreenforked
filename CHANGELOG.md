@@ -107,6 +107,11 @@
 
 ### Fixed
 
+- The time on the always-on display stayed at the minute it went dark. The
+  Poster clocks outlined each new minute but never redrew it, and the other
+  clocks' roll or hands' spring could stop on its first frame when SystemUI
+  slept again. The time now changes at once on the always-on display and is
+  redrawn with each minute.
 - With compact lock screen notifications the depth effect stayed on beside the
   newest one, which compact notifications still show as a full card: it now
   goes off whenever a full card (`ExpandableNotificationRow`) stands on the

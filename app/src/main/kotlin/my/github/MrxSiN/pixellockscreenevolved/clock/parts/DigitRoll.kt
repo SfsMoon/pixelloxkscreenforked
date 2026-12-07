@@ -45,18 +45,31 @@ class DigitRoll(private val host: View, private val ink: DozeInk) {
     private val placed = Path()
     private val move = Matrix()
 
+    /**
+     * Whether the time changes at once, without rolling: set while the always-on
+     * display shows it. There the panel keeps the frame drawn with the minute's
+     * tick and SystemUI sleeps again, so a roll would leave the old minute, or a
+     * digit halfway, on screen for the whole minute.
+     */
+    var still: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) finish()
+        }
+
     /** Whether the digits are rolling, so what is drawn now is not yet what the time will show. */
     val isChanging: Boolean get() = roll != null
 
     /**
      * Shows [glyphs], laid out for [text], rolling from [before] where the host is
-     * on screen and there was a time before; [shift] is how far the old glyphs sit
-     * off in the new layout.
+     * on screen, not [still], and there was a time before; [shift] is how far the
+     * old glyphs sit off in the new layout.
      */
     fun show(before: String, text: String, glyphs: List<Glyph>, shift: Float) {
         val old = this.glyphs
         this.glyphs = glyphs
-        if (before.isEmpty() || before == text || !host.isAttachedToWindow || !host.isShown) {
+        if (still || before.isEmpty() || before == text || !host.isAttachedToWindow || !host.isShown) {
             finish()
             return
         }
