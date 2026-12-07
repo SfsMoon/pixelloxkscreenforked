@@ -8,15 +8,27 @@
   Rotation slider in the Size tab, or two fingers in the preview while the
   Position tab is open, snapping to every 45° with a tick. The time is turned
   inside the face, so its place and size on the lock screen are unchanged.
-- An **Always-on** tab for every clock style. **Digits** sets how the time is
-  drawn on the always-on display: as the style draws it, filled, or in outline.
-  Outline works on the faces that draw numerals. **Brightness** runs from 20% to
-  100%, **Size** from 50% to 150% of the awake size, and **Place** is System,
-  As awake or Centre.
-- Waking from the always-on display on a spring, as ColorOS does: the digits
-  fill from their always-on look and the clock moves straight to its awake
-  place, overshooting and settling. **Waking** (System or Spring), **Spring
-  stiffness** and **Spring bounce** are in the Always-on tab.
+- An **Always-on display editor**, opened from the Always-on display row of
+  Wallpaper & style's Lock screen list. It is laid out like Refine subject:
+  Cancel and Save along the top, a preview of the always-on display, and a
+  panel at the foot that shows one setting at a time, picked from a strip that
+  scrolls sideways. The preview draws the wallpaper in the chosen appearance and
+  the chosen clock as the always-on display draws it. The settings, the same
+  for every clock style:
+  - **Position**: drag the clock anywhere on the preview. It snaps to the
+    middle and to the system's own place, and stays above the fingerprint line.
+    System and Centre are one tap away.
+  - **Wallpaper**: Off, Color, Black & white or Dots (the old page's switch and
+    appearance radios).
+  - **Digits**: as the style draws them, filled, or in outline. Outline works on
+    the faces that draw numerals.
+  - **Brightness** from 20% to 100%, **Size** from 50% to 150% of the awake size.
+  - **Waking**: System, or on a spring as ColorOS does. The digits fill from
+    their always-on look and the clock moves straight to its awake place,
+    overshooting and settling. **Stiffness** and **Bounce** tune the spring, and
+    **Try** plays it on the preview.
+
+  Nothing is stored until Save.
 - An **Effects** tab for every clock style. **Effect** draws the time through a
   shader: Glass (the lock screen photo bent through each stroke's bevel), Hologram,
   Neon, Chrome, or one the person uploads. The effect is off on the always-on

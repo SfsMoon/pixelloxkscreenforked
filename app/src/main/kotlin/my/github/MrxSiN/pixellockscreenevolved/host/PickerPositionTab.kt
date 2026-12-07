@@ -185,7 +185,6 @@ internal class PickerPositionTab(
                 PickerClockState.SheetTab.GLASS -> PositionIconDrawable.Glyph.GLASS
                 PickerClockState.SheetTab.NOTIFICATIONS -> PositionIconDrawable.Glyph.BELL
                 PickerClockState.SheetTab.FINGERPRINT -> PositionIconDrawable.Glyph.FINGERPRINT
-                PickerClockState.SheetTab.AOD -> PositionIconDrawable.Glyph.MOON
                 PickerClockState.SheetTab.EFFECTS -> PositionIconDrawable.Glyph.SPARKLE
             }
             val icon = api.loadedIcon(PositionIconDrawable(PickerRows.dp(context, ICON_DP), glyph), title) ?: return null
@@ -199,7 +198,6 @@ internal class PickerPositionTab(
         PickerClockState.SheetTab.GLASS -> GLASS_TITLE
         PickerClockState.SheetTab.NOTIFICATIONS -> NOTIFICATIONS_TITLE
         PickerClockState.SheetTab.FINGERPRINT -> FINGERPRINT_TITLE
-        PickerClockState.SheetTab.AOD -> AOD_TITLE
         PickerClockState.SheetTab.EFFECTS -> EFFECTS_TITLE
     }
 
@@ -320,7 +318,6 @@ internal class PickerPositionTab(
         const val GLASS_TITLE = "Glass"
         const val NOTIFICATIONS_TITLE = "Notifications"
         const val FINGERPRINT_TITLE = "Fingerprint"
-        const val AOD_TITLE = "Always-on"
         const val EFFECTS_TITLE = "Effects"
         const val ICON_DP = 24f
         const val SIZE = "SIZE"

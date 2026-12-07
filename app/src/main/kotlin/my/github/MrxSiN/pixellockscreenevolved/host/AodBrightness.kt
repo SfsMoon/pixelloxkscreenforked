@@ -4,7 +4,7 @@ import android.graphics.Color
 
 import kotlin.math.roundToInt
 
-/** Dims a colour for the always-on display's brightness choice ([my.github.MrxSiN.pixellockscreenevolved.clock.ClockLook.aodBrightness]). */
+/** Dims a colour for the always-on display's brightness choice ([my.github.MrxSiN.pixellockscreenevolved.clock.AodLook.brightness]). */
 internal object AodBrightness {
 
     /** [color] with its red, green and blue taken to [share] of themselves, its alpha kept. */

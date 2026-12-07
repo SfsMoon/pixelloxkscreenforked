@@ -7,18 +7,11 @@ import android.os.Looper
 import android.provider.Settings
 
 /**
- * A whole-number secure setting of this module's, shared by Wallpaper & style
- * and SystemUI: mostly what the picker's options choose ([PickerLockScreenOptions])
- * for SystemUI to read, and what SystemUI reports back for the picker to show.
- * Renaming a key sends every device back to [default].
+ * A secure setting of this module's, shared by Wallpaper & style and SystemUI:
+ * mostly what the picker's options choose ([PickerLockScreenOptions]) for
+ * SystemUI to read, and what SystemUI reports back for the picker to show.
  */
-internal open class SecureIntSetting(private val key: String, private val default: Int) {
-
-    fun get(resolver: ContentResolver): Int = Settings.Secure.getInt(resolver, key, default)
-
-    fun put(resolver: ContentResolver, value: Int) {
-        Settings.Secure.putInt(resolver, key, value)
-    }
+internal abstract class SecureSetting(protected val key: String) {
 
     /**
      * Calls [onChange] on the main thread now and whenever the setting changes, until the returned
@@ -31,6 +24,26 @@ internal open class SecureIntSetting(private val key: String, private val defaul
         resolver.registerContentObserver(Settings.Secure.getUriFor(key), false, observer)
         onChange()
         return AutoCloseable { resolver.unregisterContentObserver(observer) }
+    }
+}
+
+/** A whole-number [SecureSetting]. Renaming a key sends every device back to [default]. */
+internal open class SecureIntSetting(key: String, private val default: Int) : SecureSetting(key) {
+
+    fun get(resolver: ContentResolver): Int = Settings.Secure.getInt(resolver, key, default)
+
+    fun put(resolver: ContentResolver, value: Int) {
+        Settings.Secure.putInt(resolver, key, value)
+    }
+}
+
+/** A text [SecureSetting], null until written. */
+internal open class SecureTextSetting(key: String) : SecureSetting(key) {
+
+    fun get(resolver: ContentResolver): String? = Settings.Secure.getString(resolver, key)
+
+    fun put(resolver: ContentResolver, value: String) {
+        Settings.Secure.putString(resolver, key, value)
     }
 }
 

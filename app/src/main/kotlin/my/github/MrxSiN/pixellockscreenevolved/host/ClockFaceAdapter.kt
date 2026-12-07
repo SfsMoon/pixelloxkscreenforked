@@ -9,6 +9,7 @@ import java.lang.ref.WeakReference
 
 import my.github.MrxSiN.pixellockscreenevolved.clock.AdjustableWidthClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.AodDigits
+import my.github.MrxSiN.pixellockscreenevolved.clock.AodLook
 import my.github.MrxSiN.pixellockscreenevolved.clock.Backdrop
 import my.github.MrxSiN.pixellockscreenevolved.clock.BackdropClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.ClockEffect
@@ -88,9 +89,12 @@ internal class ClockFaceAdapter(
     /** The steps of the look's options chosen so far ([ClockLooks]); an option without one is at its default. */
     private val lookSteps = HashMap<String, Int>()
 
-    /** What the look every style shares chooses: rotation, the always-on display, waking, effect and font. */
-    var look: ClockLook = ClockLooks.look(options, lookSteps)
+    /** What the look every style shares chooses: rotation, effect and font. */
+    var look: ClockLook = ClockLooks.look(lookSteps)
         private set
+
+    /** How the face looks and stands on the always-on display, the same for every style ([AodLookSetting]). */
+    private var aod: AodLook = AodLookSetting.current
 
     private val stance = AodStance()
 
@@ -204,7 +208,9 @@ internal class ClockFaceAdapter(
             placement.inPickerPreview(face.view)
         }
         ClockFiles.onChange(this) { showFiles() }
-        recolor()
+        AodLookSetting.follow(context.contentResolver)
+        AodLookSetting.onChange(this) { showAod() }
+        showAod()
     }
 
     fun refresh() {
@@ -294,23 +300,27 @@ internal class ClockFaceAdapter(
     }
 
     /**
-     * Shows [look]: the time turned, the always-on display's digits, place and
-     * size, the wake's spring, the shader and the font. The time is turned on its
+     * Shows [look]: the time turned, the shader and the font. The time is turned on its
      * own view, inside the face, so where SystemUI and [ClockFacePlacement]
      * measure the face it keeps its size; its holder lets it draw past its bounds.
      */
     private fun showLook() {
-        look = ClockLooks.look(options, lookSteps)
+        look = ClockLooks.look(lookSteps)
         val time = face.timeView
         if (time.rotation != look.rotation) {
             if (look.rotation != 0f) (time.parent as? ViewGroup)?.clipChildren = false
             time.rotation = look.rotation
         }
-        (face as? OutliningClockFace)?.setOutlineOnAod(look.aodDigits == AodDigits.OUTLINE)
-        stance.place = look.aodPlace
-        stance.scale = look.aodScale
-        wake.spring = look.wakeSpring?.let { ExpressiveSpring(dampingRatio = it.dampingRatio, stiffness = it.stiffness) }
         showFiles()
+    }
+
+    /** Shows [aod]: the always-on display's digits, place, size and brightness, and the wake's spring. */
+    private fun showAod() {
+        aod = AodLookSetting.current
+        (face as? OutliningClockFace)?.setOutlineOnAod(aod.digits == AodDigits.OUTLINE)
+        stance.spot = aod.spot
+        stance.scale = aod.scale
+        wake.spring = aod.wakeSpring?.let { ExpressiveSpring(dampingRatio = it.dampingRatio, stiffness = it.stiffness) }
         showDoze(dozeFraction)
     }
 
@@ -336,9 +346,7 @@ internal class ClockFaceAdapter(
         dozeFraction = fraction
         stance.springing = wake.springing
         val dozing = fraction.coerceIn(0f, 1f)
-        // Filled digits still tell the face it dozes, so it changes its time at once, but too little to thin them.
-        val drawn = if (look.aodDigits == AodDigits.FILLED) minOf(dozing, FILLED_DOZE) else dozing
-        (face as? DozingClockFace)?.setDoze(drawn)
+        (face as? DozingClockFace)?.setDoze(aod.drawnDoze(dozing))
         effect.setDoze(dozing)
         recolor()
         // While springing no other change redraws the face, which SystemUI no longer animates.
@@ -349,7 +357,7 @@ internal class ClockFaceAdapter(
         val colors = api.colors(theme, context)
         val dozing = dozeFraction.coerceIn(0f, 1f)
         val color = COLOR_EVALUATOR.evaluate(dozing, colors.normal, colors.doze) as Int
-        val dimmed = AodBrightness.dim(color, 1f - (1f - look.aodBrightness) * dozing)
+        val dimmed = AodBrightness.dim(color, aod.brightnessAt(dozing))
         face.setColor(dimmed)
         effect.setTint(dimmed)
     }
@@ -357,9 +365,6 @@ internal class ClockFaceAdapter(
     private companion object {
         const val SYSTEMUI_PACKAGE = "com.android.systemui"
         val COLOR_EVALUATOR = ArgbEvaluator()
-
-        /** The doze a face with filled always-on digits is told of: dozing, so its time changes at once, yet not visibly thinned. */
-        const val FILLED_DOZE = 0.001f
     }
 }
 

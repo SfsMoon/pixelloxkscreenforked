@@ -48,7 +48,7 @@ internal class PickerClockPatches(
         val optionHooks = hooksFor(Feature.PICKER_LOCK_SCREEN_OPTIONS)
         val clockHooks = hooksFor(Feature.PICKER_CLOCKS)
         val sizeHooks = hooksFor(Feature.PICKER_CLOCK_SIZE)
-        val lockScreenOptions = PickerLockScreenOptions(optionHooks, PickerDiagnosticsDialog(moduleInfo), logger)
+        val lockScreenOptions = PickerLockScreenOptions(optionHooks, PickerDiagnosticsDialog(moduleInfo), styles, state, logger)
         val position = gate.allows(Feature.PICKER_CLOCK_POSITION)
         val positionTab = if (!position) null else runCatching { PickerPositionTab(classLoader, state, logger) }
             .onFailure { logger.warn("Clock sheet tabs not found; the clock cannot be positioned", it) }

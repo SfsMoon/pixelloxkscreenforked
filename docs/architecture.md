@@ -106,13 +106,17 @@ its faces `ResizableClockFace`; for the width slider, set `isWidthAdjustable`
 and make its faces `AdjustableWidthClockFace`; to lay a face out around the
 photo's subject, make it `SubjectAwareClockFace` and set `isMovable` false. Nothing in `host/` changes.
 
-Every style also gets the shared look (`clock.ClockLooks`): rotation, the
-always-on display's digits, brightness, size and place, the wake spring, a
-shader over the time and an uploaded font. The host applies most of it to any
-face: it turns `timeView`, draws the shader on `timeView` as a `RenderEffect`
-(`clock.parts.ShaderEffect`), dims the colour and places the face. A face opts
-into the rest: `TypefaceClockFace` for the uploaded font, `OutliningClockFace`
-for outlined always-on digits where the style thins them instead.
+Every style also gets the shared look (`clock.ClockLooks`): rotation, a shader
+over the time and an uploaded font, stored per clock as axes. The always-on
+display's digits, brightness, size, position and wake spring are one look for
+every style (`clock.AodLook`), set in Wallpaper & style's Always-on display
+editor (`host.PickerAodEditor`, with its preview `host.AodPreview`). The host
+applies most of it to any face: it turns `timeView`, draws the shader on
+`timeView` as a `RenderEffect` (`clock.parts.ShaderEffect`), dims the colour and
+places the face. A face opts into the rest: `TypefaceClockFace` for the uploaded
+font, `OutliningClockFace` for outlined always-on digits where the style thins
+them instead. The module's full-screen editors (Refine subject and Always-on
+display) share their chrome (`host.EditorChrome`).
 
 ## Building
 

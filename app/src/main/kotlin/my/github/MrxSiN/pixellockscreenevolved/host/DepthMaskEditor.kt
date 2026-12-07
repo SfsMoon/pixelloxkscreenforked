@@ -14,18 +14,13 @@ import android.graphics.PixelFormat
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
-import android.graphics.drawable.GradientDrawable
-import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
-import android.view.ViewGroup
-import android.view.WindowInsets
 import android.view.WindowManager
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -64,8 +59,7 @@ internal class DepthMaskEditor(
     }
     private val context = ContextThemeWrapper(windowContext, android.R.style.Theme_DeviceDefault)
     private val windowManager = windowContext.getSystemService(WindowManager::class.java)
-    private val density = context.resources.displayMetrics.density
-    private val accent = context.getColor(android.R.color.system_accent1_200)
+    private val chrome = EditorChrome(context)
 
     /** The mask as it is being painted: alpha only, as large as the stored one. */
     private val mask: Bitmap = original.copy(Bitmap.Config.ALPHA_8, true)
@@ -112,51 +106,24 @@ internal class DepthMaskEditor(
         onSave(saved)
     }
 
-    @SuppressLint("SetTextI18n")
     private fun layout(): View {
-        val frame = FrameLayout(context).apply {
-            setBackgroundColor(Color.BLACK)
-            isFocusableInTouchMode = true
-            setOnKeyListener { _, code, event ->
-                if (code == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) close()
-                code == KeyEvent.KEYCODE_BACK
-            }
-        }
-        frame.addView(sheet, FrameLayout.LayoutParams(MATCH, MATCH))
+        val top = chrome.topBar(TITLE, onCancel = ::close, onSave = ::save)
 
-        val top = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(button("Cancel") { close() })
-            addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-            addView(TextView(context).apply {
-                text = TITLE
-                setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            })
-            addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-            addView(button("Save", filled = true) { save() })
-        }
-        frame.addView(top, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.TOP))
-
-        addButton = button("Add") { choose(adding = true) }
-        eraseButton = button("Erase") { choose(adding = false) }
-        undoButton = button("Undo") { stepBack() }
+        addButton = chrome.button("Add") { choose(adding = true) }
+        eraseButton = chrome.button("Erase") { choose(adding = false) }
+        undoButton = chrome.button("Undo") { stepBack() }
         val tools = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             addView(addButton)
             addView(eraseButton)
             addView(undoButton)
-            addView(button("Reset") { reset() })
+            addView(chrome.button("Reset") { reset() })
         }
         val size = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(context).apply {
-                text = "Brush"
-                setTextColor(Color.WHITE)
-            })
+            addView(chrome.label("Brush"))
             addView(SeekBar(context).apply {
                 max = (MAX_BRUSH_DP - MIN_BRUSH_DP).toInt()
                 progress = (brushDp - MIN_BRUSH_DP).toInt()
@@ -172,72 +139,34 @@ internal class DepthMaskEditor(
                 })
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
         }
-        val bottom = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(PANEL)
-                cornerRadius = dp(28f)
-            }
-            val pad = dp(16f).toInt()
-            setPadding(pad, pad, pad, pad)
+        val bottom = chrome.panel().apply {
             addView(tools)
             addView(size, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8f).toInt() })
-            addView(TextView(context).apply {
-                text = "One finger paints · two fingers zoom and move"
-                setTextColor(HINT)
-                gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4f).toInt() })
+            addView(chrome.hint("One finger paints · two fingers zoom and move"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4f).toInt() })
         }
-        frame.addView(bottom, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM).apply {
-            val side = dp(12f).toInt()
-            setMargins(side, 0, side, side)
-        })
-
-        // Clear of the status and navigation bars, which this window draws under.
-        frame.setOnApplyWindowInsetsListener { _, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            val pad = dp(12f).toInt()
-            top.setPadding(pad, bars.top + pad, pad, pad)
-            (bottom.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin = bars.bottom + pad
-            bottom.requestLayout()
-            sheet.setInsets(bars.top + dp(64f).toInt(), bars.bottom + dp(190f).toInt())
-            insets
+        val frame = chrome.page(top, sheet, bottom) { barTop, barBottom ->
+            sheet.setInsets(barTop + dp(64f).toInt(), barBottom + dp(190f).toInt())
+        }.apply {
+            isFocusableInTouchMode = true
+            setOnKeyListener { _, code, event ->
+                if (code == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) close()
+                code == KeyEvent.KEYCODE_BACK
+            }
         }
         frame.post { frame.requestFocus() }
         choose(adding = true)
         return frame
     }
 
-    private fun button(label: String, filled: Boolean = false, onClick: () -> Unit): TextView = TextView(context).apply {
-        text = label
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        gravity = Gravity.CENTER
-        val horizontal = dp(18f).toInt()
-        val vertical = dp(10f).toInt()
-        setPadding(horizontal, vertical, horizontal, vertical)
-        layoutParams = LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(4f).toInt(), 0, dp(4f).toInt(), 0) }
-        paintButton(this, filled)
-        setOnClickListener { onClick() }
-    }
-
-    private fun paintButton(button: TextView, selected: Boolean) {
-        button.background = GradientDrawable().apply {
-            setColor(if (selected) accent else BUTTON)
-            cornerRadius = dp(20f)
-        }
-        button.setTextColor(if (selected) Color.BLACK else Color.WHITE)
-    }
-
     private fun choose(adding: Boolean) {
         this.adding = adding
-        paintButton(addButton, adding)
-        paintButton(eraseButton, !adding)
+        chrome.paint(addButton, adding)
+        chrome.paint(eraseButton, !adding)
         refreshUndo()
     }
 
     private fun refreshUndo() {
-        undoButton.alpha = if (undo.isEmpty()) DISABLED else 1f
+        undoButton.alpha = if (undo.isEmpty()) EditorChrome.DISABLED else 1f
     }
 
     /** Keeps the mask as it is now, to step back to. */
@@ -263,7 +192,7 @@ internal class DepthMaskEditor(
         sheet.invalidate()
     }
 
-    private fun dp(value: Float): Float = value * density
+    private fun dp(value: Float): Float = chrome.dp(value)
 
     /**
      * The photo with its subject, and the finger painting on it. The photo is
@@ -286,7 +215,7 @@ internal class DepthMaskEditor(
         }
         private val coverage = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = Color.BLACK }
         private val litPhoto = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) }
-        private val tint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = accent; alpha = TINT_ALPHA }
+        private val tint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = chrome.accent; alpha = TINT_ALPHA }
         private val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
@@ -477,8 +406,8 @@ internal class DepthMaskEditor(
         /** A system dialog window stands over whatever app is open, Wallpaper & style here; SystemUI may add one. */
         @Suppress("DEPRECATION")
         const val WINDOW_TYPE = WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG
-        const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
-        const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+        const val MATCH = EditorChrome.MATCH
+        const val WRAP = EditorChrome.WRAP
 
         const val MIN_BRUSH_DP = 8f
         const val MAX_BRUSH_DP = 160f
@@ -494,10 +423,6 @@ internal class DepthMaskEditor(
         const val DIM = 0.38f
         const val TINT_ALPHA = 70
 
-        const val DISABLED = 0.4f
-        const val PANEL = 0xE6202124.toInt()
-        const val BUTTON = 0x33FFFFFF
-        const val HINT = 0x99FFFFFF.toInt()
 
         val ERASE = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
         val REPLACE = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }

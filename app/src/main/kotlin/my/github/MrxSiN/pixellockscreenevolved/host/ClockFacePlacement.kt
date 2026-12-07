@@ -5,7 +5,6 @@ import android.view.View
 
 import kotlin.math.abs
 
-import my.github.MrxSiN.pixellockscreenevolved.clock.AodPlace
 import my.github.MrxSiN.pixellockscreenevolved.clock.EdgeToEdgeClockFace
 import my.github.MrxSiN.pixellockscreenevolved.clock.FaceSize
 import my.github.MrxSiN.pixellockscreenevolved.core.AndroidLogger
@@ -43,6 +42,12 @@ internal class ClockFacePlacement(
 
     /** The top the large face was drawn at fully dozing, in window pixels, for a wake to spring from; NaN before it has been. */
     private var aodTop = Float.NaN
+
+    /** The sideways move the large face was drawn with fully dozing, for a wake to spring from. */
+    private var aodShiftX = 0f
+
+    /** Whether this placement has moved the face sideways, so it must put it back. */
+    private var shifted = false
 
     /** Where the face is drawn, measured again before each draw. */
     private val drawn = RectF()
@@ -175,17 +180,26 @@ internal class ClockFacePlacement(
         val awakeTop = awakeTop(view, doze)
         val awakePin = view.translationY + (awakeTop - drawn.top) / moves
         val springFrom = aodTop
+        val spot = stance.spot
+        val root = view.rootView
+        val toward = AodClockMotion.towardAodPosition(doze)
+        val springingBack = stance.springing && !springFrom.isNaN()
         var pinned = when {
             // Waking on the look's spring ([WakeMotion]): from where it stood dozing straight to its awake place, as
             // far along as the fraction; below 0, the spring's overshoot, past that place, away from where it came.
-            stance.springing && !springFrom.isNaN() ->
-                view.translationY + (awakeTop + (springFrom - awakeTop) * doze - drawn.top) / moves
-            keepsPlaceOnAod || stance.place == AodPlace.AWAKE -> awakePin
-            stance.place == AodPlace.CENTRE -> {
-                val centrePin = view.translationY + ((view.rootView.height - drawn.height()) / 2f - drawn.top) / moves
-                awakePin + (centrePin - awakePin) * AodClockMotion.towardAodPosition(doze)
+            springingBack -> view.translationY + (awakeTop + (springFrom - awakeTop) * doze - drawn.top) / moves
+            // Its middle where the look's spot puts it ([AodStance.spot]).
+            spot != null -> {
+                val spotPin = view.translationY + (spot.y * root.height - drawn.height() / 2f - drawn.top) / moves
+                awakePin + (spotPin - awakePin) * toward
             }
+            keepsPlaceOnAod -> awakePin
             else -> AodClockMotion.placementCorrection(awakePin, doze)
+        }
+        val shiftX = when {
+            springingBack -> aodShiftX * doze
+            spot != null -> (view.translationX + (spot.x * root.width - drawn.centerX()) / moves) * toward
+            else -> 0f
         }
         if (doze > 0f && !stance.springing) {
             // SystemUI's always-on place is made for its own clock, and a face kept in its awake place may stand
@@ -194,8 +208,18 @@ internal class ClockFacePlacement(
             val floor = LockScreenFloor.of(view)
             if (bottom > floor) pinned -= (bottom - floor) / moves
         }
-        if (doze >= 1f && !stance.springing) aodTop = drawn.top + (pinned - view.translationY) * moves
+        if (doze >= 1f && !stance.springing) {
+            aodTop = drawn.top + (pinned - view.translationY) * moves
+            aodShiftX = shiftX
+            if (spot == null && root.height > 0 && view.isInNotificationShade()) {
+                // Where SystemUI's own place put it, for the picker's always-on preview to show ([ClockLayoutReport]).
+                ClockLayoutReport.putAod(view.context.contentResolver, (aodTop + drawn.height() / 2f) / root.height, moves)
+            }
+        }
         if (abs(view.translationY - pinned) >= SETTLED_PX) view.translationY = pinned
+        // Only a face this placement moved sideways is moved back: a face's time may be moved by others.
+        if ((shiftX != 0f || shifted) && abs(view.translationX - shiftX) >= SETTLED_PX) view.translationX = shiftX
+        shifted = shiftX != 0f
         fitAcrossScreen(view, doze)
     }
 

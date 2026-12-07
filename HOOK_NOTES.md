@@ -626,12 +626,12 @@ box around the time wherever what lay beneath differed from the photo, so
 The lock screen photo and its placement come from `host/LockWallpaperFeed.kt`,
 which hooks `ImageWallpaper$CanvasEngine.drawFrameOnCanvas`, `onOffsetsChanged`
 and `WallpaperService$Engine.onZoomChanged` once for the depth effect and the
-always-on wallpaper. The options are rows of `host/PickerLockScreenOptions.kt`,
-switches over `pixel_lock_screen_evolved_aod_wallpaper`, `..._aod_dots` and
-`..._aod_black_and_white`, and a `SeekBar` over
-`pixel_lock_screen_evolved_aod_wallpaper_brightness` (percent, 5 to 60, 25
-until set), written once let go. A row that only matters while another option
-is on is faded to 0.38 and disabled until it is. The picker process holds the
+always-on wallpaper. The options are set in the Always-on display editor
+(`host/PickerAodEditor.kt`), opened from a row of
+`host/PickerLockScreenOptions.kt`: `pixel_lock_screen_evolved_aod_wallpaper`
+and `pixel_lock_screen_evolved_aod_appearance`, written on Save. Devices that
+never chose an appearance keep what the older `..._aod_dots` and
+`..._aod_black_and_white` switches said. The picker process holds the
 module's code until it is killed, so it has to be restarted with SystemUI after
 installing a new build.
 
@@ -689,10 +689,28 @@ it.
   that. `GlassBackdrop` now follows every face, because any face can draw
   through the photo. `StoredWallpaperGlass` reads the stored wallpaper only for
   faces that want it.
+- The always-on look (`clock.AodLook`) is not an axis: it is one line of text in
+  secure setting `pixel_lock_screen_evolved_aod_clock`, written by the picker's
+  Always-on display editor (`host/PickerAodEditor.kt`) on Save. SystemUI follows
+  it with one observer per process (`AodLookSetting`). It is the same for every
+  style.
 - Size on the always-on display scales the face's own view about its top
   middle, together with the edge-to-edge fit. The pin's translation is divided
   by the scene's scale alone, without the face's own. The face's own scale
   leaves its top in place.
+- A dragged position (`AodSpot`) puts the face's middle at shares of the root
+  view's width and height, eased in with `AodClockMotion.towardAodPosition`.
+  Across, it moves the face's own `translationX`, which the placement puts back
+  to 0 only if it moved it, because `ClockSizeMorph` moves a time view too. The
+  fingerprint floor lift still applies.
+- Without a dragged position, the placement reports where SystemUI's own place
+  put the face's middle, and the scene's scale there, in
+  `pixel_lock_screen_evolved_clock_aod_centre` and `..._clock_aod_scene`
+  (per mille). The editor's preview stands the clock there and snaps to it.
+  The preview builds the chosen style's large face in the picker process from
+  the stored axes (`PickerStoredClockFace`). It draws the wallpaper with
+  `AodWallpaperPaint` from `WallpaperManager.getDrawable(FLAG_LOCK)`, centre
+  cropped, without the depth effect's subject.
 - The wake spring takes over from SystemUI's doze fraction when that fraction
   first falls from 1 (`WakeMotion`, driven by `Choreographer`). The face moves
   from the top it was drawn at fully dozing to its awake top. The fraction goes

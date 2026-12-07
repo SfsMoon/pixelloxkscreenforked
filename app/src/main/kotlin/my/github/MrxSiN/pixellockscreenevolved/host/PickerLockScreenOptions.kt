@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import java.util.Collections
 import java.util.WeakHashMap
 
+import my.github.MrxSiN.pixellockscreenevolved.clock.ClockStyle
 import my.github.MrxSiN.pixellockscreenevolved.core.Logger
 import my.github.MrxSiN.pixellockscreenevolved.diagnostics.Feature
 import my.github.MrxSiN.pixellockscreenevolved.diagnostics.FeatureAvailability
@@ -21,8 +22,8 @@ import my.github.MrxSiN.pixellockscreenevolved.hook.HostPatch
  *
  * - Depth effect, with its switch beside it, opening its page
  *   ([PickerDepthEffectPage]) for how it stands and to find the subject again;
- * - Always-on display, saying what it shows, opening its page
- *   ([PickerAlwaysOnDisplayPage]) for the wallpaper and its appearance;
+ * - Always-on display, saying what it shows, opening its editor
+ *   ([PickerAodEditor]) for the wallpaper and the clock there;
  * - Double tap to turn off screen, a switch over the stock setting
  *   ([DoubleTapToSleep]);
  * - Compatibility & diagnostics ([PickerDiagnosticsDialog]).
@@ -41,6 +42,9 @@ import my.github.MrxSiN.pixellockscreenevolved.hook.HostPatch
 internal class PickerLockScreenOptions(
     private val hooks: Hooks,
     private val diagnostics: PickerDiagnosticsDialog,
+    /** This module's clock styles and what the picker knows of the chosen clock, for the always-on preview. */
+    private val styles: List<ClockStyle>,
+    private val state: PickerClockState,
     private val logger: Logger,
 ) : HostPatch {
 
@@ -96,9 +100,9 @@ internal class PickerLockScreenOptions(
                 open { PickerDepthEffectPage(rows).show(context, availability().unavailableReason(Feature.DEPTH_EFFECT), ::refresh) }
             }
 
-            aod = append(AOD_TAG, PickerAlwaysOnDisplayPage.TITLE, "") ?: return
+            aod = append(AOD_TAG, PickerAodEditor.TITLE, "") ?: return
             aod.view.setOnClickListener {
-                open { PickerAlwaysOnDisplayPage(rows).show(context, availability().unavailableReason(Feature.AOD_WALLPAPER), ::refresh) }
+                open { PickerAodEditor(context, styles, state, availability().unavailableReason(Feature.AOD_WALLPAPER), logger, ::refresh).show() }
             }
 
             // ponytail: shown even where Google's Settings switch exists; both write the same setting.
@@ -118,10 +122,8 @@ internal class PickerLockScreenOptions(
                 rows.setEnabled(depth, reason == null)
             }
             depthSwitch.isChecked = DepthEffectSetting.isOn(resolver)
-            features.unavailableReason(Feature.AOD_WALLPAPER).let { reason ->
-                rows.describe(aod, reason ?: PickerAlwaysOnDisplayPage.summary(resolver))
-                rows.setEnabled(aod, reason == null)
-            }
+            // The editor's clock settings stay open where the wallpaper cannot be shown; it says why inside.
+            rows.describe(aod, features.unavailableReason(Feature.AOD_WALLPAPER) ?: PickerAodEditor.summary(resolver))
             features.unavailableReason(Feature.DOUBLE_TAP_TO_SLEEP).let { reason ->
                 rows.describe(doubleTap, reason ?: DoubleTapToSleep.DESCRIPTION)
                 rows.setEnabled(doubleTap, reason == null)

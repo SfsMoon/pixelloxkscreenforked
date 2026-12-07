@@ -37,9 +37,6 @@ data class ClockOption(
         /** A tab of its own for the lock screen's fingerprint icon beside the clock. */
         FINGERPRINT,
 
-        /** A tab of its own for how the clock looks on the always-on display and wakes from it. */
-        AOD,
-
         /** A tab of its own for the shader over the time and an uploaded font. */
         EFFECTS,
     }
