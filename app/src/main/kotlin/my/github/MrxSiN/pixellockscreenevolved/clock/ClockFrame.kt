@@ -16,6 +16,23 @@ data class ClockFrame(val scaleX: Float = 1f, val scaleY: Float = 1f, val shiftX
         shiftX.coerceIn(-MAX_SHIFT, MAX_SHIFT),
     )
 
+    /**
+     * This frame with the corner ([cornerX], [cornerY], each -1 or 1 across and down) of a time [width] by
+     * [height] pixels, as drawn in this frame, dragged [dx] and [dy] pixels, the opposite corner held where
+     * it stood, on a screen [screenWidth] pixels wide: the time is kept centred in its column, so it is
+     * moved across by half what it grew. A side within [snap] pixels of its natural length takes it.
+     */
+    fun stretched(cornerX: Int, cornerY: Int, dx: Float, dy: Float, width: Float, height: Float, screenWidth: Float, snap: Float): ClockFrame {
+        val wide = width.coerceAtLeast(1f)
+        val tall = height.coerceAtLeast(1f)
+        var nextX = (scaleX * (wide + cornerX * dx) / wide).coerceIn(MIN_SCALE, MAX_SCALE)
+        var nextY = (scaleY * (tall + cornerY * dy) / tall).coerceIn(MIN_SCALE, MAX_SCALE)
+        if (kotlin.math.abs(nextX - 1f) * wide / scaleX < snap) nextX = 1f
+        if (kotlin.math.abs(nextY - 1f) * tall / scaleY < snap) nextY = 1f
+        val grownX = wide * (nextX / scaleX - 1f)
+        return copy(scaleX = nextX, scaleY = nextY, shiftX = shiftX + cornerX * grownX / 2f / screenWidth.coerceAtLeast(1f)).clamped()
+    }
+
     companion object {
         val NATURAL = ClockFrame()
 

@@ -1,23 +1,32 @@
 # Clock position
 
 Where a large clock of this module's stands on the lock screen while awake.
-Wallpaper & style → Lock screen → Clock → **Position** tab, the last one
-(Style | Color | Size | Position):
+Wallpaper & style → Lock screen → Clock → **Position** tab
+(Style | Color | Size | Position | …). The tab is never selected: it opens the
+**Position editor** full screen (`PickerPositionEditor`), a large preview of
+the lock screen (`LockScreenPreview`) with the lock photo and the previewed
+clock as the sheet shows it, and a strip of settings, one shown at a time:
 
-- **Adaptive position** (the sheet's own switch row), its only row: on, the
-  clock stands at the anchor that hides least of the wallpaper's subject, and
-  the preview clock cannot be dragged.
-- Off, the clock is placed by **dragging the real preview clock**, and
-  "Drag the clock to reposition it", after a fingertip with an arrow above
-  and below, stands beside the preview
-  (`PickerDragHint`: in the column left of it where that is at least 96 dp
-  wide, otherwise centred above it; never over the wallpaper, the clock or a
-  control, and it takes no touches). The clock follows the finger, snaps to the
-  top, the quarters and the bottom with the system's segment tick and a guide
-  line, stretches a little past the ends, and settles on the spatial spring.
-  TalkBack and switch access get Move clock up / down actions and hear where
-  it landed. There is no separate position row or list: the preview is the
-  editor.
+- **Move**: the clock follows the finger down the band, snaps to the top, the
+  quarters and the bottom with the system's segment tick and a guide line, and
+  goes on above the band to the top of the screen. A framed face (Poster) also
+  moves across, snapping to the middle. Five buttons (Top, Upper, Middle,
+  Lower, Bottom) do the same without dragging, for TalkBack and switch access.
+- **Rotate**: a finger dragged round the time's middle turns it, best by one
+  of the corner handles; a slider and Straighten too. Two fingers turn it in
+  any setting.
+- **Stretch** (framed faces): a corner stretches the time, the opposite one
+  held, along the time's own turn (`ClockFrame.stretched`).
+- **Adaptive** (movable faces): on, the clock stands at the anchor that hides
+  least of the wallpaper's subject, shown where SystemUI last put it, and
+  cannot be dragged down.
+- The style's options about what stands around the clock
+  (`ClockOption.Tab.POSITION`).
+
+Save hands the choices to the sheet (`PickerClockState`), which previews them
+on its clock; Cancel drops them. Until v0.0.8 vc204 the tab showed switches
+in the sheet and the small preview clock was dragged in place
+(`PickerClockDrag`, `PickerDragHint`, `PickerPositionRows`, since removed).
 
 Choices preview live and are stored on **Apply**, like the size; Back
 discards them.

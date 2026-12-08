@@ -16,17 +16,17 @@ import my.github.MrxSiN.pixellockscreenevolved.host.ConstraintParams.validate
 
 /**
  * The content slot of the Size tab of Wallpaper & style's clock sheet, with
- * the rows this module adds: "Clock size", and, while the Position tab rides
- * on this slot ([PickerPositionTab]), the position controls
- * ([PickerPositionRows]) in place of everything else.
+ * the rows this module adds: "Clock size", and, while one of this module's
+ * tabs of options rides on this slot ([PickerPositionTab]), that tab's sliders
+ * in place of everything else.
  *
  * For Google's clocks the Size tab is as the picker made it: its "Large"
  * switch, and none of these rows. For this module's clocks the slider is what
  * sizes the clock, so the rows show in place of the switch and its text, and
  * the switch is left on (the large clock whenever notifications allow). Which
  * clock is previewed is asked whenever the sheet is laid out, which it is as
- * its tabs change, so the slot always matches the clock tapped last, and the
- * Position tab is offered only for one that can be moved ([ClockStyle.isMovable]).
+ * its tabs change, so the slot always matches the clock tapped last, and this
+ * module's tabs are offered only for one of this module's clocks.
  *
  * The height is recorded again whenever the rows shown change it, because the
  * picker animates its sheet to each tab's height, measured once, and holds the
@@ -35,7 +35,6 @@ import my.github.MrxSiN.pixellockscreenevolved.host.ConstraintParams.validate
 internal class PickerSizeTab(
     private val content: ViewGroup,
     private val rows: View,
-    private val positionRows: View?,
     /** The sliders of each tab of options this module adds, as Glass, where there are any. */
     private val tabRows: Map<PickerClockState.SheetTab, View>,
     private val largeSwitch: CompoundButton?,
@@ -57,7 +56,6 @@ internal class PickerSizeTab(
 
     init {
         content.addView(rows, topParams())
-        positionRows?.let { content.addView(it, topParams()) }
         tabRows.values.forEach { content.addView(it, topParams()) }
         state.onTabChanged { showFor(previewed()) }
         content.viewTreeObserver.addOnGlobalLayoutListener {
@@ -81,7 +79,6 @@ internal class PickerSizeTab(
         val ours = style != null
         originalRows.forEach { it.visibility = if (ours || tab != null) View.GONE else View.VISIBLE }
         rows.visibility = if (ours && tab == null) View.VISIBLE else View.GONE
-        positionRows?.visibility = if (tab == PickerClockState.SheetTab.POSITION) View.VISIBLE else View.GONE
         tabRows.forEach { (each, view) -> view.visibility = if (tab == each) View.VISIBLE else View.GONE }
         if (ours && largeSwitch?.isChecked == false) largeSwitch.isChecked = true
         onStyle(style)
@@ -92,10 +89,7 @@ internal class PickerSizeTab(
     }
 
     /** The rows [tab] shows, or null where this sheet has none for it. */
-    private fun rowsOf(tab: PickerClockState.SheetTab): View? = when (tab) {
-        PickerClockState.SheetTab.POSITION -> positionRows
-        else -> tabRows[tab]
-    }
+    private fun rowsOf(tab: PickerClockState.SheetTab): View? = tabRows[tab]
 
     /** Fades [leaving] out where it stands and [coming] in, as the picker fades its own tabs' content. */
     private fun crossfade(leaving: View, coming: View) {

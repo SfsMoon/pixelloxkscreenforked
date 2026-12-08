@@ -22,12 +22,10 @@ import android.graphics.drawable.Drawable
  * - [Glyph.FINGERPRINT]: three rings around a core, as a fingerprint is drawn, the Fingerprint tab's icon.
  * - [Glyph.TYPE]: a serif capital T, as type is drawn, the Digits tab's icon.
  * - [Glyph.SPARKLE]: two four-pointed stars, the Effects tab's icon.
- * - [Glyph.DRAG]: a fingertip with an arrow above and below, beside the hint
- *   that the clock is dragged up and down the preview ([PickerDragHint]).
  */
 internal class PositionIconDrawable(private val sizePx: Int, glyph: Glyph = Glyph.TAB) : Drawable() {
 
-    enum class Glyph { TAB, DRAG, GLASS, BELL, FINGERPRINT, TYPE, SPARKLE }
+    enum class Glyph { TAB, GLASS, BELL, FINGERPRINT, TYPE, SPARKLE }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val path = Path().apply {
@@ -124,22 +122,6 @@ internal class PositionIconDrawable(private val sizePx: Int, glyph: Glyph = Glyp
                 quadTo(18.4f, 18.4f, 18f, 21.5f)
                 quadTo(17.6f, 18.4f, 14.5f, 18f)
                 quadTo(17.6f, 17.6f, 18f, 14f)
-                close()
-            }
-            Glyph.DRAG -> {
-                fillType = Path.FillType.EVEN_ODD
-                // The fingertip, and a ring around it.
-                addCircle(12f, 12f, 3f, Path.Direction.CW)
-                addCircle(12f, 12f, 6f, Path.Direction.CW)
-                addCircle(12f, 12f, 4.5f, Path.Direction.CW)
-                // Up and down.
-                moveTo(12f, 0.5f)
-                lineTo(16f, 4.5f)
-                lineTo(8f, 4.5f)
-                close()
-                moveTo(12f, 23.5f)
-                lineTo(8f, 19.5f)
-                lineTo(16f, 19.5f)
                 close()
             }
         }

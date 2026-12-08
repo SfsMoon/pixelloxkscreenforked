@@ -1,16 +1,11 @@
 package my.github.MrxSiN.pixellockscreenevolved.host
 
 import android.app.Dialog
-import android.app.WallpaperManager
 import android.content.ContentResolver
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -256,17 +251,11 @@ internal class PickerAodEditor(
 
     private fun showLook() = preview.show(look, wallpaper)
 
-    /** Reads the lock screen's photo off the main thread, for the preview's wallpaper. */
+    /** Reads the lock screen's photo, for the preview's wallpaper. */
     private fun loadPicture() {
         if (pictureLoaded) return
         pictureLoaded = true
-        val manager = WallpaperManager.getInstance(ui)
-        Thread {
-            val photo = runCatching {
-                (manager.getDrawable(WallpaperManager.FLAG_LOCK) ?: manager.getDrawable(WallpaperManager.FLAG_SYSTEM))?.let(::bitmapOf)
-            }.onFailure { logger.warn("The lock screen photo could not be read for the always-on preview", it) }.getOrNull()
-            preview.post { preview.setPicture(photo) }
-        }.start()
+        PhoneScreenPreview.readLockPhoto(preview, logger, preview::setPicture)
     }
 
     companion object {
@@ -283,15 +272,5 @@ internal class PickerAodEditor(
         fun summary(resolver: ContentResolver): String =
             AodWallpaperStyle.chosen(resolver)?.let { "Wallpaper · ${it.title}" } ?: "Wallpaper off"
 
-        private fun bitmapOf(drawable: Drawable): Bitmap? {
-            if (drawable is BitmapDrawable) return drawable.bitmap
-            val width = drawable.intrinsicWidth
-            val height = drawable.intrinsicHeight
-            if (width <= 0 || height <= 0) return null
-            return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                drawable.setBounds(0, 0, width, height)
-                drawable.draw(Canvas(bitmap))
-            }
-        }
     }
 }

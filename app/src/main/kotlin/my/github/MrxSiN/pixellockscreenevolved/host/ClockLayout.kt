@@ -10,9 +10,7 @@ import my.github.MrxSiN.pixellockscreenevolved.motion.SystemMotion
 /**
  * Where one large face of this module's stands while awake: as far down as its
  * clock setting places it ([ClockPosition]), or, for an adaptive position, at
- * the anchor that hides least of the photo's subject ([AdaptivePlacement]);
- * while a finger drags it in Wallpaper & style's preview, under the finger
- * ([dragTo]).
+ * the anchor that hides least of the photo's subject ([AdaptivePlacement]).
  *
  * [awakeTop] is asked before every frame ([ClockFacePlacement]) and answers
  * from what it last worked out, comparing its inputs field by field; only when
@@ -70,13 +68,10 @@ internal class ClockLayout(private val view: View, private val movable: Boolean)
 
     // What the anchor was last chosen from, compared before each frame.
     private var chosenOnce = false
-    /** The band the clock last stood in and its height, in the pin's pixels, for a drag to measure against. */
-    var bandTop = 0f
-        private set
-    var bandBottom = 0f
-        private set
-    var faceHeight = 0f
-        private set
+    /** The band the clock last stood in and its height, in the pin's pixels. */
+    private var bandTop = 0f
+    private var bandBottom = 0f
+    private var faceHeight = 0f
     private var faceLeft = 0f
     private var faceRight = 0f
     private var chosenFor = ClockPosition.TOP
@@ -93,7 +88,6 @@ internal class ClockLayout(private val view: View, private val movable: Boolean)
     private var from = 0f
     private var progress = 1f
     private var move: ValueAnimator? = null
-    private var dragTop = Float.NaN
 
     /**
      * Uses the depth effect's [cutout] of the photo [feed] places, or none,
@@ -122,31 +116,9 @@ internal class ClockLayout(private val view: View, private val movable: Boolean)
             // set, so the picker's preview can show it before Adaptive is applied.
             val adaptiveShare = if (feed != null || position.adaptive) chooseAdaptive(top, bottom, left, right, height) else 0f
             val share = if (position.adaptive) adaptiveShare else position.share
-            moveTo(ClockPosition.topAt(share, top, bottom, height), glide && dragTop.isNaN())
+            moveTo(ClockPosition.topAt(share, top, bottom, height), glide)
         }
-        return if (dragTop.isNaN()) from + (target - from) * progress else dragTop
-    }
-
-    /** Whether the face can be moved at all, as its style and the feature allow. */
-    val isMovable: Boolean get() = movable && enabled
-
-    /** Holds the face's top at [top], in the pin's pixels, under a dragging finger. On the main thread. */
-    fun dragTo(top: Float) {
-        move?.cancel()
-        move = null
-        dragTop = top
-        view.invalidate()
-    }
-
-    /** Lets the face go from under the finger: it glides from there to where [position] puts it. */
-    fun endDrag() {
-        if (dragTop.isNaN()) return
-        from = dragTop
-        target = dragTop
-        progress = 1f
-        dragTop = Float.NaN
-        chosenOnce = false
-        view.invalidate()
+        return from + (target - from) * progress
     }
 
     private fun changed(top: Float, bottom: Float, left: Float, right: Float, height: Float): Boolean {

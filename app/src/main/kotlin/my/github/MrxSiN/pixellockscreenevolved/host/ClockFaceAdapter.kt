@@ -260,16 +260,8 @@ internal class ClockFaceAdapter(
         (face as? ResizableClockFace)?.setSize(ClockAxes.sizeOf(shown, sizeSteps))
     }
 
-    /** Whether a person can stretch and move this face by hand ([FramedClockFace]). */
-    val isFramed: Boolean get() = face is FramedClockFace
-
-    /** The frame shown now. */
-    var frame: ClockFrame = ClockFrame.NATURAL
-        private set
-
     /** Stretches and moves the face as [frame] says; a face that keeps its own proportions has nothing to change. */
     fun setFrame(frame: ClockFrame) {
-        this.frame = frame
         timeChanges++
         (face as? FramedClockFace)?.setFrame(frame)
     }
@@ -285,9 +277,6 @@ internal class ClockFaceAdapter(
             (face as? ConfigurableClockFace)?.setOption(key, option.stepOf(value))
         }
     }
-
-    /** The option under [key] this face offers, its style's own or the look's, or null. */
-    fun option(key: String): ClockOption? = options.firstOrNull { it.key == key }
 
     /** Whether the face draws through the photo behind it, its style's glass or its look's shader, so it should be given one. */
     val wantsPhoto: Boolean get() = face is BackdropClockFace || effect.wantsPhoto

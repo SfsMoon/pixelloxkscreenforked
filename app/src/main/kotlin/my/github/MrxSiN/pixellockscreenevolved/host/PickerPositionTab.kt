@@ -19,26 +19,24 @@ import my.github.MrxSiN.pixellockscreenevolved.hook.Hooks
 
 /**
  * The tabs this module adds to Wallpaper & style's clock sheet, after Size: a
- * Position tab for every one of this module's clocks, where it is moved and
- * turned, then a tab for each group of options the clock previewed has
+ * Position tab for every one of this module's clocks, which opens the Position
+ * editor full screen ([onOpen], [PickerPositionEditor]) and is never selected
+ * itself, then a tab for each group of options the clock previewed has
  * ([ClockOption.Tab]): Digits, Glass, Notifications, Fingerprint and Effects.
- * All ride on the Size tab's slot in the same way, so what follows says
- * Position for any.
+ * Those ride on the Size tab's slot, so what follows says Digits for any.
  *
  * The sheet's tabs are a fixed enum (Style, Color, Size), each owning one
- * content view and one recorded height. The Position tab rides on the Size
+ * content view and one recorded height. The Digits tab rides on the Size
  * tab's slot: choosing it selects Size in the picker, so the sheet animates to
- * that content as it would, and the content shows the position controls
- * instead of the size controls ([PickerSizeTab], [PickerPositionRows]). The
+ * that content as it would, and the content shows the tab's sliders
+ * instead of the size controls ([PickerSizeTab]). The
  * tab list the sheet's adapter is handed is rewritten on its way in
- * (`FloatingToolbarTabAdapter.submitList`): a Position tab is added, built as
+ * (`FloatingToolbarTabAdapter.submitList`): a Digits tab is added, built as
  * the picker builds its own, and while it is open it is the selected one and
  * Size is not. The tab is one object for as long as the sheet lives, so the
  * adapter's diff never sees it change but for its selection. Choosing Style, Color or Size runs the picker's own tab click
- * (`ClockPickerViewModel$tabs$1$1.invoke`), which closes Position; Size then
+ * (`ClockPickerViewModel$tabs$1$1.invoke`), which closes Digits; Size then
  * shows the size controls again.
- *
- * While the tab is open, the preview's clock can be dragged ([PickerClockDrag]).
  *
  * The sheet's tab animator (`TabItemAnimator`) animates a tab being selected,
  * and nothing else: a tab added or removed through it, as this one is when
@@ -72,9 +70,11 @@ internal class PickerPositionTab(
         set(value) {
             if (field == value) return
             field = value
-            if (!value) state.isEditingPosition = false
             resubmit()
         }
+
+    /** Opens the Position editor for the clock previewed, as the Position tab is tapped. */
+    var onOpen: () -> Unit = {}
 
     /** The tabs of options, as Glass, the clock previewed has; each is listed only then. */
     private val optionTabs = mutableSetOf<PickerClockState.SheetTab>()
@@ -104,9 +104,9 @@ internal class PickerPositionTab(
             listOf(rewritten)
         }
         // The sheet's adapter compares tabs by what they show, not by their clicks, so the Size tab's view
-        // keeps the click of whichever picker list bound it, from any earlier list, while Position is open.
-        // That click selects Size, which is selected already, so nothing would change: it closes Position here.
-        // Choosing Style or Color changes the selection, and the list that follows closes Position ([rewrite]).
+        // keeps the click of whichever picker list bound it, from any earlier list, while Digits is open.
+        // That click selects Size, which is selected already, so nothing would change: it closes Digits here.
+        // Choosing Style or Color changes the selection, and the list that follows closes Digits ([rewrite]).
         // R8 merged the click with other lambdas, so only a click a picker tab held counts.
         api.tabClicked?.let { clicked ->
             hooks.after(clicked) { lambda, _ ->
@@ -190,7 +190,8 @@ internal class PickerPositionTab(
                 PickerClockState.SheetTab.EFFECTS -> PositionIconDrawable.Glyph.SPARKLE
             }
             val icon = api.loadedIcon(PositionIconDrawable(PickerRows.dp(context, ICON_DP), glyph), title) ?: return null
-            (api.tab(icon, title, false, function { open(tab) }) to api.tab(icon, title, true, null)).also { tabs[tab] = it }
+            val click = if (tab == PickerClockState.SheetTab.POSITION) function { onOpen() } else function { open(tab) }
+            (api.tab(icon, title, false, click) to api.tab(icon, title, true, null)).also { tabs[tab] = it }
         }
         return if (open) built.second else built.first
     }
@@ -205,10 +206,10 @@ internal class PickerPositionTab(
     }
 
     /**
-     * The Size tab's click while Position is open. The adapter's diff does not
-     * compare clicks, so the Size tab's view can keep it after Position has
+     * The Size tab's click while Digits is open. The adapter's diff does not
+     * compare clicks, so the Size tab's view can keep it after Digits has
      * closed (Style tapped, say); it then selects Size, as the picker's own
-     * click would. Before, it closed a Position that was no longer open, and
+     * click would. Before, it closed a Digits that was no longer open, and
      * Size could not be tapped.
      */
     private val sizeClick: Any by lazy { function { if (state.openTab != null) close() else selectSize() } }

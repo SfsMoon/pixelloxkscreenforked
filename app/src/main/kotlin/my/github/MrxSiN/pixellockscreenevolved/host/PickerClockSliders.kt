@@ -29,12 +29,12 @@ import my.github.MrxSiN.pixellockscreenevolved.hook.HostPatch
  * is added, built from the picker's own slider layout so it looks like the one
  * in the Style tab and copying that slider's colours as the wallpaper changes
  * them. The tabs this module adds ([PickerPositionTab]) ride in the same slot:
- * Position shows its Adaptive and Rotate switches ([PickerPositionRows]) and
- * the options about what stands around the clock, and says beside the
- * preview what a finger does there ([PickerDragHint]); Digits, Glass,
- * Notifications, Fingerprint and Effects show the sliders of their options
- * ([ClockOption.Tab]). An option chosen by hand on the preview has no slider
- * ([ClockOption.Tab.PREVIEW]). Each previews at once; Apply
+ * Digits, Glass, Notifications, Fingerprint and Effects show the sliders of
+ * their options ([ClockOption.Tab]); Position opens its own full-screen editor
+ * ([PickerPositionEditor]) with the clock previewed, which takes the options
+ * about what stands around the clock and those chosen by hand on its preview
+ * ([ClockOption.Tab.POSITION], [ClockOption.Tab.PREVIEW]), so neither has a
+ * slider in the sheet. Each previews at once; Apply
  * stores them through [PickerClockSettings]. [PickerSizeTab] lays the slot out
  * for the clock previewed and the tab open.
  */
@@ -62,7 +62,6 @@ internal class PickerClockSliders(
         val edits = runCatching { PickerClockEditApi(classLoader) }
             .onFailure { logger.warn("Picker clock choice not found; the Size tab follows the stored clock", it) }
             .getOrNull()
-        val colors = runCatching { PickerThemeColors(classLoader) }.getOrNull()
 
         hooks.after(sliders.bindSheet) { binding, _ ->
             val sheetBinding = requireNotNull(binding)
@@ -73,12 +72,12 @@ internal class PickerClockSliders(
                 styles[chosen ?: state.storedClockId()]
             }
             positionTab?.bind(sheetBinding, sheet)
-            addRows(sliders, sheet, previewed, colors?.let { sliders.sheetColors(sheetBinding, it) })
+            addRows(sliders, sheet, previewed)
         }
         positionTab?.install(hooks)
     }
 
-    private fun addRows(sliders: PickerSliderApi, sheet: View, previewed: () -> ClockStyle?, colors: PickerThemeColors.InFragment?) {
+    private fun addRows(sliders: PickerSliderApi, sheet: View, previewed: () -> ClockStyle?) {
         val context = sheet.context
         val sizeContent = sheet.findViewById<ViewGroup>(id(sheet, "clock_floating_sheet_size_content")) ?: return
         // The call that binds the sheet is a coroutine, and resumes more than once.
@@ -91,17 +90,15 @@ internal class PickerClockSliders(
         sliders.onValueChange(size.slider) { value, fromUser -> if (fromUser) state.chooseSizeStep(value) }
         followColours(sliders, presetSlider, size.slider)
 
-        val positionRows = positionTab?.let { PickerPositionRows(sheet, state, colors) }?.takeIf { it.view != null }
-        val position = positionRows?.view
-        if (position != null) PickerDragHint(sheet, state, colors)
+        positionTab?.onOpen = { previewed()?.let { PickerPositionEditor(context, it, state, logger).show() } }
         val rows = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             tag = SIZE_LABEL
             addView(size.row)
         }
         // Options outside the size have tabs of their own where this module can add tabs; elsewhere they join the size's,
-        // and an option chosen by hand on the preview gets a slider there after all.
-        val tabs = position != null
+        // and those the Position editor takes get a slider there after all.
+        val tabs = positionTab != null
         val tabRows = if (!tabs) {
             emptyMap()
         } else {
@@ -109,14 +106,10 @@ internal class PickerClockSliders(
                 .associateWith { LinearLayout(context).apply { orientation = LinearLayout.VERTICAL } }
         }
         val options = optionTabs.mapNotNull { (key, tab) ->
-            if (tabs && tab == ClockOption.Tab.PREVIEW) return@mapNotNull null
+            if (tabs && (tab == ClockOption.Tab.PREVIEW || tab == ClockOption.Tab.POSITION)) return@mapNotNull null
             optionRow(sliders, sheet, key, presetSlider)?.also {
                 val sheetTab = if (tabs) PickerClockState.SheetTab.of(tab) else null
-                when (sheetTab) {
-                    null -> rows.addView(it.row.row)
-                    PickerClockState.SheetTab.POSITION -> positionRows?.add(it.row.row)
-                    else -> tabRows[sheetTab]?.addView(it.row.row)
-                }
+                if (sheetTab == null) rows.addView(it.row.row) else tabRows[sheetTab]?.addView(it.row.row)
             }
         }
         // Where an uploaded file is chosen, a link to where it is uploaded.
@@ -125,10 +118,8 @@ internal class PickerClockSliders(
         var steps = 0
         var optionsShownFor: ClockStyle? = null
         val onStyle = { style: ClockStyle? ->
-            // Every clock of this module can be turned; only one that can be moved is offered Adaptive position.
+            // Every clock of this module can be placed and turned in the Position editor.
             positionTab?.isAvailable = style != null
-            state.previewedMovable = style?.isMovable == true
-            positionRows?.showFor(style?.isMovable == true)
             tabRows.keys.forEach { tab ->
                 positionTab?.setAvailable(tab, style?.let(ClockLooks::allOptions)?.any { PickerClockState.SheetTab.of(it.tab) == tab } == true)
             }
@@ -144,7 +135,7 @@ internal class PickerClockSliders(
                 sliders.configure(size.slider, 0f, last, 1f, (state.chosenSizeStep ?: storedSizeStep()).coerceAtMost(last))
             }
         }
-        PickerSizeTab(sizeContent, rows, position, tabRows, largeSwitch, sliders, previewed, state, onStyle, logger)
+        PickerSizeTab(sizeContent, rows, tabRows, largeSwitch, sliders, previewed, state, onStyle, logger)
     }
 
     /** A link under the Effects tab's sliders to the module's screen where a font or shader is uploaded ([ClockFiles]). */

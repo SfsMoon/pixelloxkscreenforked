@@ -37,8 +37,8 @@ internal data class ClockPosition(val share: Float, val adaptive: Boolean = fals
          */
         val ANCHORS = floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)
 
-        /** What each of [ANCHORS] is called when TalkBack announces where a dragged clock landed. */
-        private val ANCHOR_NAMES = arrayOf("Top", "Upper", "Middle", "Lower", "Bottom")
+        /** What each of [ANCHORS] is called: on its button in the Position editor, and as TalkBack announces it. */
+        val ANCHOR_NAMES = listOf("Top", "Upper", "Middle", "Lower", "Bottom")
 
         /** The name of the anchor [share] is on, or how far down it is as a percentage between them. */
         fun nameOf(share: Float): String {

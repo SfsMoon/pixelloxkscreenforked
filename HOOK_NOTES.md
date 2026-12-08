@@ -682,9 +682,19 @@ it.
   rotation is chosen on the preview only, where the picker cannot show this
   module's tabs it falls back to a slider in Size. Moving an option between
   tabs changes nothing stored.
-- Rotate mode (`PickerClockState.rotateMode`, Position tab switch, not stored)
-  makes a corner of the time's frame turn it. The frame is the time view's
-  four corners mapped through every matrix up to the preview
+- The Position tab is a button: its `FloatingToolbarTabViewModel` click opens
+  the full-screen Position editor (`host/PickerPositionEditor.kt`, a `Dialog`
+  in the picker's process like the Always-on display editor) and never selects
+  the tab, so no sheet content or recorded height rides on it. The editor
+  builds its own face of the previewed style (`PickerStoredClockFace.asShown`:
+  chosen-but-unapplied axes over the stored ones of the same clock) and touches
+  no host member beyond those the sheet already reads; Save goes through
+  `PickerClockState.choosePosition`, `chooseFrame` and `chooseOption`, so the
+  sheet's preview clocks and Apply behave as with any slider. The preview
+  clock in the sheet is no longer draggable (`PickerClockDrag` removed);
+  `ClockLayout.enabled` still shows the chosen position on it.
+- Turning in the editor: the frame is the time view's four corners mapped
+  through every matrix up to the preview's screen
   (`ViewBounds.cornersInAncestor`), so it turns with the time, unlike the boxed
   `inAncestor`.
 - Rotation turns the face's `timeView`, not the view SystemUI places. When

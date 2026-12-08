@@ -4,22 +4,38 @@
 
 ### Added
 
-- Every clock style can be turned to any angle from −180° to 180°. Turn on
-  **Rotate** in the Position tab, then drag a corner of the frame around the
-  time (or use two fingers). It snaps to every 45° with a tick. The time is
+- A full-screen **Position editor**. The clock sheet's Position tab now opens
+  it instead of squeezing switches under a small preview. It is laid out like
+  the Always-on display editor: Cancel and Save along the top, a large preview
+  of the lock screen with its photo and the clock as the sheet shows it, and a
+  strip of settings at the foot, one shown at a time:
+  - **Move**: drag the clock down the lock screen. It snaps to the top, the
+    quarters and the bottom with a tick and a guide line, and stays above the
+    fingerprint line. Poster also moves across and snaps to the middle. The
+    five anchors are also buttons.
+  - **Rotate**: drag round the clock, best by a corner handle, or use the
+    slider; **Straighten** sets it upright. Two fingers turn it in any setting.
+  - **Stretch** (Poster): drag a corner to stretch the time. It snaps back to
+    its own proportions; **Reset** undoes it.
+  - **Adaptive**: Off or On, for the clocks that can be moved.
+  - The date's place and the smartspace card, as sliders.
+
+  Save hands the choices to the sheet, which previews them on its clock; tap
+  Apply to keep them, as with the other tabs.
+- Every clock style can be turned to any angle from −180° to 180°, in the
+  Position editor. It snaps to every 45° with a tick. The time is
   turned inside the face, so its place and size on the lock screen are unchanged.
 - The clock sheet's options are split by what they change, instead of piling
   up in the Size tab:
   - **Size**: the clock's size;
-  - **Position**: Adaptive position and Rotate switches, then the date's place
-    and the smartspace card;
+  - **Position**: opens the Position editor (above);
   - **Digits**: how the hours and minutes are drawn, opacity, the figures'
     height and weight, and the uploaded font;
   - **Glass**, **Notifications**, **Fingerprint** as before;
   - **Effects**: the shader over the time.
 
   The Position tab is offered for every one of this module's clocks; one that
-  cannot be moved shows only Rotate.
+  cannot be moved is only turned (and, for Poster, stretched) there.
 - An **Always-on display editor**, opened from the Always-on display row of
   Wallpaper & style's Lock screen list. It is laid out like Refine subject:
   Cancel and Save along the top, a preview of the always-on display, and a

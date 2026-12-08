@@ -74,9 +74,6 @@ internal class PickerClockState(private val api: ClockPluginApi) {
         storedAxis(ClockAxes.FRAME_SHIFT_X_KEY),
     )
 
-    /** The frame shown now: the one chosen since the picker opened, or the stored one. */
-    fun shownFrame(): ClockFrame = chosenFrame ?: storedFrame()
-
     /** Records [step] of [option], shows it on every preview clock, and tells whoever listens. */
     fun chooseOption(option: ClockOption, step: Int) {
         chosenOptions[option.key] = option to step
@@ -134,8 +131,12 @@ internal class PickerClockState(private val api: ClockPluginApi) {
     fun storedPosition(): ClockPosition =
         ClockPosition.of(storedAxis(ClockAxes.POSITION_KEY), storedAxis(ClockAxes.POSITION_SHARE_KEY))
 
-    /** The position shown now: the one chosen since the picker opened, or the stored one. */
-    fun shownPosition(): ClockPosition = chosenPosition ?: storedPosition()
+    /**
+     * The value the sheet shows under [key] for the clock [clockId]: the one chosen since the picker opened,
+     * or the one stored where [clockId] is the clock stored, or null for neither.
+     */
+    fun shownAxis(clockId: String, key: String): Float? =
+        chosenAxes()[key] ?: storedAxis(key)?.takeIf { storedClockId() == clockId }
 
     /** The tabs this module adds to the clock sheet, riding on its Size tab's slot ([PickerPositionTab]). */
     enum class SheetTab {
@@ -164,25 +165,7 @@ internal class PickerClockState(private val api: ClockPluginApi) {
             tabListeners.forEach { it(value) }
         }
 
-    /** Whether the clock sheet's Position tab is open, so the preview's clock can be dragged. */
-    var isEditingPosition: Boolean
-        get() = openTab == SheetTab.POSITION
-        set(value) {
-            openTab = if (value) SheetTab.POSITION else openTab.takeUnless { it == SheetTab.POSITION }
-        }
-
     private val tabListeners = mutableListOf<(SheetTab?) -> Unit>()
-
-    /** Whether the Position tab's Rotate switch is on: a corner of the time then turns it rather than stretching it. */
-    @Volatile
-    var rotateMode = false
-
-    /** Whether the time is being turned by hand now: the Position tab open with its Rotate switch on. */
-    val isRotating: Boolean get() = rotateMode && isEditingPosition
-
-    /** Whether the clock previewed can be moved down the lock screen ([my.github.MrxSiN.pixellockscreenevolved.clock.ClockStyle.isMovable]). */
-    @Volatile
-    var previewedMovable = true
 
     /** Calls [listener] whenever one of this module's tabs opens or closes from now on. */
     fun onTabChanged(listener: (SheetTab?) -> Unit) {
@@ -195,7 +178,6 @@ internal class PickerClockState(private val api: ClockPluginApi) {
         chosenPosition = null
         chosenOptions.clear()
         chosenFrame = null
-        rotateMode = false
         openTab = null
     }
 

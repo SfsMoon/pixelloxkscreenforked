@@ -6,15 +6,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.DashPathEffect
-import android.graphics.Outline
 import android.graphics.Paint
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
-import android.widget.FrameLayout
 
 import kotlin.math.abs
 
@@ -32,8 +27,8 @@ import my.github.MrxSiN.pixellockscreenevolved.motion.ExpressiveSpring
  * wallpaper in the appearance chosen ([AodWallpaperPaint]) and [face] on it as
  * the always-on display draws it ([AodLook]).
  *
- * A finger drags the clock anywhere on it, as the Position tab drags the lock
- * screen's clock: it snaps to the middle across and down, and to where SystemUI
+ * A finger drags the clock anywhere on it, as the Position editor drags the lock
+ * screen's clock ([LockScreenPreview]): it snaps to the middle across and down, and to where SystemUI
  * puts its own clock, which the always-on display then keeps ([AodSpot] null);
  * it stays above the fingerprint sensor's floor ([ClockLayoutReport]), shown as
  * a dashed line. [onSpot] hears each move.
@@ -42,14 +37,11 @@ import my.github.MrxSiN.pixellockscreenevolved.motion.ExpressiveSpring
 internal class AodPreview(
     context: Context,
     private val face: ClockFace,
-    /** The phone's screen, in pixels, the preview is a picture of. */
-    private val screenWidth: Int,
-    private val screenHeight: Int,
+    screenWidth: Int,
+    screenHeight: Int,
     private val onSpot: (AodSpot?) -> Unit,
-) : FrameLayout(context) {
+) : PhoneScreenPreview(context, screenWidth, screenHeight) {
 
-    private val density = resources.displayMetrics.density
-    private val screen = Screen()
     private var look = AodLook()
     private var wallpaper: AodWallpaperStyle? = null
     private var picture: Bitmap? = null
@@ -59,13 +51,6 @@ internal class AodPreview(
     private var doze = 1f
     private var playing: ValueAnimator? = null
 
-    /** The room the screen is fitted into, between the editor's bars. */
-    private var areaTop = 0
-    private var areaBottom = 0
-
-    /** The screen's scale, from its pixels to the preview's. */
-    private var fit = 1f
-
     private var dragging = false
     private var downX = 0f
     private var downY = 0f
@@ -74,9 +59,12 @@ internal class AodPreview(
     private var snappedX = false
     private var snappedY = false
 
+    private val guide = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = GUIDE
+    }
+
     init {
-        clipChildren = false
-        addView(screen, LayoutParams(screenWidth, screenHeight))
         screen.addView(face.view, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         face.view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place() }
         face.refresh()
@@ -95,14 +83,6 @@ internal class AodPreview(
     fun setPicture(photo: Bitmap?) {
         picture = photo
         screen.invalidate()
-    }
-
-    /** Fits the screen between [top] and [bottom], in the preview's pixels. */
-    fun setArea(top: Int, bottom: Int) {
-        if (top == areaTop && bottom == areaBottom) return
-        areaTop = top
-        areaBottom = bottom
-        fitScreen()
     }
 
     /**
@@ -130,22 +110,6 @@ internal class AodPreview(
     override fun onDetachedFromWindow() {
         playing?.cancel()
         super.onDetachedFromWindow()
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = fitScreen()
-
-    private fun fitScreen() {
-        val bottom = if (areaBottom > areaTop) areaBottom else height
-        val roomHeight = bottom - areaTop
-        if (width == 0 || roomHeight <= 0) return
-        fit = minOf(width * WIDTH_SHARE / screenWidth, roomHeight * HEIGHT_SHARE / screenHeight)
-        screen.pivotX = 0f
-        screen.pivotY = 0f
-        screen.scaleX = fit
-        screen.scaleY = fit
-        screen.translationX = (width - screenWidth * fit) / 2f
-        screen.translationY = areaTop + (roomHeight - screenHeight * fit) / 2f
-        screen.invalidateOutline()
     }
 
     /** Draws the face [doze] of the way into the always-on display, as SystemUI does. */
@@ -200,15 +164,9 @@ internal class AodPreview(
         return dragging
     }
 
-    private fun onScreen(x: Float, y: Float): Boolean {
-        val left = screen.translationX
-        val top = screen.translationY
-        return x >= left && x <= left + screenWidth * fit && y >= top && y <= top + screenHeight * fit
-    }
-
     /** Moves the clock's middle with the finger, snapped and kept on the screen and above the floor. */
     private fun drag(x: Float, y: Float) {
-        val snap = SNAP_DP * density / fit
+        val snap = shown(SNAP_DP)
         val view = face.view
         val scale = clockScale()
         val halfWidth = minOf(face.timeView.width * scale / 2f, screenWidth / 2f)
@@ -233,80 +191,22 @@ internal class AodPreview(
         onSpot(if (nowX && centreY == system) null else AodSpot(centreX / screenWidth, centreY / screenHeight))
     }
 
-    /** The phone's screen, its wallpaper under the clock and the guides over it. */
-    private inner class Screen : FrameLayout(context) {
+    override fun drawUnder(canvas: Canvas) {
+        val style = wallpaper ?: return
+        val photo = picture ?: return
+        val paint = wallpaperPaint ?: return
+        paint.draw(canvas, AodWallpaperLook(photo, WallpaperPlacement.Size(photo.width, photo.height), style, null), screenWidth, screenHeight, centreCrop(photo))
+    }
 
-        private val guide = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = GUIDE
-        }
-        private val floorLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = FLOOR
-        }
-
-        init {
-            setWillNotDraw(false)
-            setBackgroundColor(Color.BLACK)
-            clipToOutline = true
-            outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) {
-                    outline.setRoundRect(0, 0, view.width, view.height, CORNER_DP * density / fit)
-                }
-            }
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            val style = wallpaper ?: return
-            val photo = picture ?: return
-            val paint = wallpaperPaint ?: return
-            val placed = centreCrop(photo)
-            paint.draw(canvas, AodWallpaperLook(photo, WallpaperPlacement.Size(photo.width, photo.height), style, null), width, height, placed)
-        }
-
-        override fun dispatchDraw(canvas: Canvas) {
-            super.dispatchDraw(canvas)
-            val stroke = GUIDE_DP * density / fit
-            floorLine.strokeWidth = stroke
-            floorLine.pathEffect = DashPathEffect(floatArrayOf(stroke * DASH, stroke * DASH), 0f)
-            val floor = ClockLayoutReport.floorShare * height
-            canvas.drawLine(0f, floor, width.toFloat(), floor, floorLine)
-            if (!dragging) return
-            guide.strokeWidth = stroke
-            if (snappedX) canvas.drawLine(width * HALF, 0f, width * HALF, height.toFloat(), guide)
-            if (snappedY) canvas.drawLine(0f, centreY(), width.toFloat(), centreY(), guide)
-        }
-
-        /** [photo] covering the screen, centred, as a wallpaper with no scroll is placed. */
-        private fun centreCrop(photo: Bitmap): WallpaperPlacement.Placed {
-            val cover = maxOf(width.toFloat() / photo.width, height.toFloat() / photo.height)
-            val placedWidth = photo.width * cover
-            val placedHeight = photo.height * cover
-            return WallpaperPlacement.Placed(
-                left = (width - placedWidth) / 2f,
-                top = (height - placedHeight) / 2f,
-                width = placedWidth,
-                height = placedHeight,
-                scale = 1f,
-                pivotX = width / 2f,
-                pivotY = height / 2f,
-            )
-        }
+    override fun drawOver(canvas: Canvas) {
+        if (!dragging) return
+        guide.strokeWidth = shown(LINE_DP)
+        if (snappedX) canvas.drawLine(screenWidth * HALF, 0f, screenWidth * HALF, screenHeight.toFloat(), guide)
+        if (snappedY) canvas.drawLine(0f, centreY(), screenWidth.toFloat(), centreY(), guide)
     }
 
     private companion object {
         const val HALF = 0.5f
-
-        /** How much of the room between the bars the screen may take across and down. */
-        const val WIDTH_SHARE = 0.9f
-        const val HEIGHT_SHARE = 0.94f
-
-        const val SNAP_DP = 10f
-        const val CORNER_DP = 24f
-        const val GUIDE_DP = 1.5f
-        const val DASH = 4f
-        const val GUIDE = 0xCCFFFFFF.toInt()
-        const val FLOOR = 0x66FFFFFF
 
         /** How long a played wake stays awake, and how long it takes to doze again. */
         const val AWAKE_HOLD_MILLIS = 700L

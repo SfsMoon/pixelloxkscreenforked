@@ -115,8 +115,17 @@ applies most of it to any face: it turns `timeView`, draws the shader on
 `timeView` as a `RenderEffect` (`clock.parts.ShaderEffect`), dims the colour and
 places the face. A face opts into the rest: `TypefaceClockFace` for the uploaded
 font, `OutliningClockFace` for outlined always-on digits where the style thins
-them instead. The module's full-screen editors (Refine subject and Always-on
-display) share their chrome (`host.EditorChrome`).
+them instead. The module's full-screen editors (Refine subject, Always-on
+display and Position) share their chrome (`host.EditorChrome`); the last two
+also share a picture of the phone's screen (`host.PhoneScreenPreview`: fitted
+between the bars, rounded, with the fingerprint floor dashed, and the lock
+photo read off the main thread). The clock sheet's Position tab opens the
+Position editor (`host.PickerPositionEditor`, with its preview
+`host.LockScreenPreview`) instead of showing content in the sheet; it builds
+the previewed style's face as the sheet shows it (`PickerStoredClockFace.asShown`)
+and hands Save's choices to `PickerClockState`, so Apply stores them. The
+finger maths is pure and desk-tested: `clock.ClockTurn` (turning and snapping)
+and `ClockFrame.stretched` (a corner stretch).
 
 ## Building
 

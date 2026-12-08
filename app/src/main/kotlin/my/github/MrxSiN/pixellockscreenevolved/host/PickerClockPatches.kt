@@ -71,11 +71,7 @@ internal class PickerClockPatches(
                     onClockCreated = { clock ->
                         state.track(clock)
                         glass.track(clock)
-                        if (positionTab != null) {
-                            val face = clock.largeFace
-                            face.clockLayout.enabled = true
-                            face.view.post { PickerClockDrag(face, state).install() }
-                        }
+                        if (positionTab != null) clock.largeFace.clockLayout.enabled = true
                     },
                     isOffered = clocksDrawn,
                     reloadedRegistry = reloadedRegistry,
