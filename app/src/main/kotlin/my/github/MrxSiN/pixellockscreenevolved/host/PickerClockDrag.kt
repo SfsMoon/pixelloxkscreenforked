@@ -40,9 +40,14 @@ import my.github.MrxSiN.pixellockscreenevolved.clock.ClockLooks
  * ([ClockFrame]). What was framed is chosen ([PickerClockState.chooseFrame])
  * as the finger lifts.
  *
- * Two fingers turn the time ([ClockLooks.ROTATION_KEY]), as a picture is
- * turned, snapping with a tick to every eighth of a turn near it; the angle is
- * chosen as the second finger lifts, and the rest of that touch moves nothing.
+ * With the Position tab's Rotate switch on ([PickerClockState.isRotating]),
+ * the frame around the time is drawn turned with it, a round handle at each
+ * corner, and a corner dragged turns the time about its middle
+ * ([ClockLooks.ROTATION_KEY]), as a picture is turned by its corner; two
+ * fingers turn it too. It snaps with a tick to every eighth of a turn near
+ * it, upright among them; the angle is chosen as the finger lifts, and the
+ * rest of that touch moves nothing. A corner then turns the time rather than
+ * stretching it.
  *
  * Nothing can be moved down while the position is adaptive, though a framed
  * face can still be moved across and stretched. TalkBack and switch access move
@@ -77,6 +82,14 @@ internal class PickerClockDrag(
     private var startDegrees = 0f
     private var turnedTo = 0
     private var squared = false
+
+    /** Whether one finger is turning the time by a corner of its frame, about [turnX], [turnY] in the face's pixels. */
+    private var turningByCorner = false
+    private var turnX = 0f
+    private var turnY = 0f
+
+    /** The time's four corners, turned with it, in the face's pixels; scratch read as a touch starts. */
+    private val corners = FloatArray(CORNER_VALUES)
 
     /** The corner a stretch is dragging, as -1 or 1 across and down, or 0 while the whole clock is moved. */
     private var cornerX = 0
@@ -113,20 +126,25 @@ internal class PickerClockDrag(
                 startTop = view.top + view.translationY
                 startFrame = face.frame
                 ViewBounds.inAncestor(view, face.timeView, startBounds)
-                pickCorner(event.x, event.y)
+                rotated = false
+                if (canRotate) pickTurningCorner(event.x, event.y) else pickCorner(event.x, event.y)
                 movesDown = canMoveDown
                 snapped = -1
                 centred = false
                 naturalX = startFrame.scaleX == 1f
                 naturalY = startFrame.scaleY == 1f
-                rotated = false
                 dragging = true
                 return true
             }
-            MotionEvent.ACTION_POINTER_DOWN -> if (dragging && canRotate && event.pointerCount == 2) startTurn(event)
-            MotionEvent.ACTION_POINTER_UP -> if (rotating && event.pointerCount <= 2) endTurn()
-            MotionEvent.ACTION_MOVE -> if (rotating && event.pointerCount >= 2) {
-                turn(event)
+            MotionEvent.ACTION_POINTER_DOWN -> if (dragging && canRotate && event.pointerCount == 2) {
+                turningByCorner = false
+                startTurn(angleOf(event))
+            }
+            MotionEvent.ACTION_POINTER_UP -> if (rotating && !turningByCorner && event.pointerCount <= 2) endTurn()
+            MotionEvent.ACTION_MOVE -> if (rotating && turningByCorner) {
+                turnTo(angleAround(event.x, event.y))
+            } else if (rotating && event.pointerCount >= 2) {
+                turnTo(angleOf(event))
             } else if (dragging && !rotated) {
                 val dx = (event.rawX - startX) / scale
                 val dy = (event.rawY - startY) / scale
@@ -156,23 +174,45 @@ internal class PickerClockDrag(
         return dragging
     }
 
-    private val canRotate: Boolean get() = state.isEditingPosition && face.option(ClockLooks.ROTATION_KEY) != null
+    private val canRotate: Boolean get() = state.isRotating && face.option(ClockLooks.ROTATION_KEY) != null
 
-    /** Starts turning the time from the angle between the two fingers of [event]; what one finger moved stays where it is. */
-    private fun startTurn(event: MotionEvent) {
+    /**
+     * Starts turning the time by the corner of its frame under [x], [y], in the face's own pixels, where
+     * there is one; elsewhere the touch moves the clock as it would.
+     */
+    private fun pickTurningCorner(x: Float, y: Float) {
+        turningByCorner = false
+        cornerX = 0
+        cornerY = 0
+        ViewBounds.cornersInAncestor(view, face.timeView, corners)
+        val reach = HANDLE_REACH_DP * view.resources.displayMetrics.density / scale
+        val near = (0 until CORNER_VALUES step 2).any { abs(x - corners[it]) < reach && abs(y - corners[it + 1]) < reach }
+        if (!near) return
+        turnX = (corners[0] + corners[2] + corners[4] + corners[6]) / 4f
+        turnY = (corners[1] + corners[3] + corners[5] + corners[7]) / 4f
+        turningByCorner = true
+        startTurn(angleAround(x, y))
+    }
+
+    /** The angle from the time's middle to [x], [y], in the face's pixels, in degrees. */
+    private fun angleAround(x: Float, y: Float): Float =
+        Math.toDegrees(atan2((y - turnY).toDouble(), (x - turnX).toDouble())).toFloat()
+
+    /** Starts turning the time from a finger at [angle]; what a finger moved before stays where it is. */
+    private fun startTurn(angle: Float) {
         rotating = true
         rotated = true
-        startAngle = angleOf(event)
+        startAngle = angle
         startDegrees = face.look.rotation
         turnedTo = startDegrees.roundToInt()
         squared = false
         view.performHapticFeedback(HapticFeedbackConstants.GESTURE_START)
     }
 
-    /** Turns the time by as far as the fingers have turned, snapping to every eighth of a turn near it. */
-    private fun turn(event: MotionEvent) {
+    /** Turns the time by as far as the finger has turned to [angle], snapping to every eighth of a turn near it. */
+    private fun turnTo(angle: Float) {
         val option = face.option(ClockLooks.ROTATION_KEY) ?: return
-        var degrees = wrap(startDegrees + angleOf(event) - startAngle)
+        var degrees = wrap(startDegrees + angle - startAngle)
         val square = (degrees / SQUARE_DEGREES).roundToInt() * SQUARE_DEGREES
         val near = abs(degrees - square) < SQUARE_SNAP_DEGREES
         if (near && !squared) view.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
@@ -186,6 +226,7 @@ internal class PickerClockDrag(
 
     private fun endTurn() {
         rotating = false
+        turningByCorner = false
         val option = face.option(ClockLooks.ROTATION_KEY) ?: return
         state.chooseOption(option, turnedTo + ClockLooks.MAX_ROTATION)
         view.announceForAccessibility(ClockLooks.degreesLabel(turnedTo))
@@ -391,10 +432,11 @@ internal class PickerClockDrag(
     }
 
     /**
-     * The frame around the time of a face a person can frame by hand, while the
-     * Position tab is open: a faint line around it and a bracket at each
-     * corner, as other systems mark a lock screen clock that can be stretched.
-     * Drawn in the preview's overlay, and followed before each draw.
+     * The frame around the time while the Position tab is open: for a face a
+     * person can frame by hand, a faint line around it and a bracket at each
+     * corner, as other systems mark a lock screen clock that can be stretched;
+     * while the time can be turned, the line turned with it and a round handle
+     * at each corner. Drawn in the preview's overlay, and followed before each draw.
      */
     private inner class FrameOverlay : Drawable() {
         private val density = view.resources.displayMetrics.density
@@ -410,7 +452,14 @@ internal class PickerClockDrag(
             strokeWidth = BRACKET_DP * density
             strokeCap = Paint.Cap.ROUND
         }
+        private val handle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
         private val shown = RectF()
+
+        /** The turned frame's corners, as [cornersInAncestor][ViewBounds.cornersInAncestor] writes them, while the time can be turned. */
+        private val turned = FloatArray(CORNER_VALUES)
+        private val drawnTurned = FloatArray(CORNER_VALUES)
+        private var turning = false
+        private val outline = android.graphics.Path()
 
         /** The view whose overlay holds the frame, while it is shown. */
         private var addedTo: View? = null
@@ -418,7 +467,8 @@ internal class PickerClockDrag(
         /** Shows the frame where the time stands now, or takes it away while it cannot be framed. */
         fun follow() {
             val parent = view.parent as? View
-            if (parent == null || !canFrame || !view.isShown) {
+            val turnable = canRotate
+            if (parent == null || !(canFrame || turnable) || !view.isShown) {
                 addedTo?.overlay?.remove(this)
                 addedTo = null
                 return
@@ -429,6 +479,20 @@ internal class PickerClockDrag(
                 addedTo = parent
             }
             if (bounds.width() != parent.width || bounds.height() != parent.height) setBounds(0, 0, parent.width, parent.height)
+            if (turnable) {
+                ViewBounds.cornersInAncestor(parent, face.timeView, turned, beforeDraw = true)
+                padCorners(FRAME_PAD_DP * density)
+                if (!turning || !turned.contentEquals(drawnTurned)) {
+                    turning = true
+                    turned.copyInto(drawnTurned)
+                    invalidateSelf()
+                }
+                return
+            }
+            if (turning) {
+                turning = false
+                shown.setEmpty()
+            }
             ViewBounds.inAncestor(parent, face.timeView, timeBounds, beforeDraw = true)
             val pad = FRAME_PAD_DP * density
             timeBounds.inset(-pad, -pad)
@@ -438,7 +502,34 @@ internal class PickerClockDrag(
             }
         }
 
+        /** Moves each of [turned]'s corners [pad] further from the frame's middle, along its diagonal. */
+        private fun padCorners(pad: Float) {
+            val middleX = (turned[0] + turned[2] + turned[4] + turned[6]) / 4f
+            val middleY = (turned[1] + turned[3] + turned[5] + turned[7]) / 4f
+            for (i in 0 until CORNER_VALUES step 2) {
+                val dx = turned[i] - middleX
+                val dy = turned[i + 1] - middleY
+                val length = kotlin.math.hypot(dx, dy)
+                if (length <= 0f) continue
+                val grow = pad * SQRT_2 / length
+                turned[i] += dx * grow
+                turned[i + 1] += dy * grow
+            }
+        }
+
         override fun draw(canvas: Canvas) {
+            if (turning) {
+                outline.rewind()
+                outline.moveTo(drawnTurned[0], drawnTurned[1])
+                for (i in 2 until CORNER_VALUES step 2) outline.lineTo(drawnTurned[i], drawnTurned[i + 1])
+                outline.close()
+                canvas.drawPath(outline, line)
+                val radius = HANDLE_DP * density
+                for (i in 0 until CORNER_VALUES step 2) {
+                    canvas.drawCircle(drawnTurned[i], drawnTurned[i + 1], radius, handle)
+                }
+                return
+            }
             if (shown.isEmpty) return
             val radius = BRACKET_RADIUS_DP * density
             canvas.drawRoundRect(shown, radius, radius, line)
@@ -494,6 +585,12 @@ internal class PickerClockDrag(
         const val BRACKET_DP = 3.5f
         const val BRACKET_ARM_DP = 22f
         const val BRACKET_RADIUS_DP = 10f
+
+        /** Two values, x and y, for each of a frame's four corners. */
+        const val CORNER_VALUES = 8
+        const val SQRT_2 = 1.4142135f
+
+        const val HANDLE_DP = 6f
 
         const val GUIDE_DP = 1.5f
         const val GUIDE_ALPHA = 160

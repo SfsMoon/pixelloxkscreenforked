@@ -29,9 +29,10 @@ object ClockLooks {
             ROTATION_KEY, "Rotation",
             List(2 * MAX_ROTATION + 1) { degreesLabel(it - MAX_ROTATION) },
             MAX_ROTATION,
+            ClockOption.Tab.PREVIEW,
         ),
         ClockOption(EFFECT_KEY, "Effect", ClockEffect.entries.map { it.label }, ClockEffect.NONE.ordinal, ClockOption.Tab.EFFECTS),
-        ClockOption(FONT_KEY, "Font", listOf("Style's own", "Uploaded"), 0, ClockOption.Tab.EFFECTS),
+        ClockOption(FONT_KEY, "Font", listOf("Style's own", "Uploaded"), 0, ClockOption.Tab.DIGITS),
     )
 
     /** [style]'s own options and the look's together, as the picker and the clock read them. */

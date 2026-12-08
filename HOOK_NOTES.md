@@ -676,6 +676,17 @@ No new host members. The look (`ClockLooks`) rides in the clock setting as axes,
 as the style options do, so the picker's sliders and `onFontAxesChanged` carry
 it.
 
+- The clock sheet's tabs follow `ClockOption.Tab`: Size, Position, Digits,
+  Glass, Notifications, Fingerprint, Effects, all riding the picker's Size
+  slot (`PickerPositionTab`, `PickerSizeTab`). `Tab.PREVIEW` has no slider: the
+  rotation is chosen on the preview only, where the picker cannot show this
+  module's tabs it falls back to a slider in Size. Moving an option between
+  tabs changes nothing stored.
+- Rotate mode (`PickerClockState.rotateMode`, Position tab switch, not stored)
+  makes a corner of the time's frame turn it. The frame is the time view's
+  four corners mapped through every matrix up to the preview
+  (`ViewBounds.cornersInAncestor`), so it turns with the time, unlike the boxed
+  `inAncestor`.
 - Rotation turns the face's `timeView`, not the view SystemUI places. When
   `ClockFacePlacement` measured the turned view, the bounds of the turned box
   changed the drawn scale it reports. The time's parent stops clipping its

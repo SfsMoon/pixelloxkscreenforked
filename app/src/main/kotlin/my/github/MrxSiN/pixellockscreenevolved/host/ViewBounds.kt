@@ -45,11 +45,36 @@ internal object ViewBounds {
 
     /** Writes [view]'s bounds in [ancestor]'s own pixels into [out], with every move and scale between them applied and none above. */
     fun inAncestor(ancestor: View, view: View, out: RectF, beforeDraw: Boolean = false): RectF {
+        out.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
+        toAncestor(ancestor, view, beforeDraw).mapRect(out)
+        return out
+    }
+
+    /**
+     * Writes [view]'s four corners in [ancestor]'s own pixels into [out], as x and y in turn from its top left
+     * clockwise, turned as it is turned rather than boxed as [inAncestor] boxes it.
+     */
+    fun cornersInAncestor(ancestor: View, view: View, out: FloatArray, beforeDraw: Boolean = false): FloatArray {
+        val width = view.width.toFloat()
+        val height = view.height.toFloat()
+        out[0] = 0f
+        out[1] = 0f
+        out[2] = width
+        out[3] = 0f
+        out[4] = width
+        out[5] = height
+        out[6] = 0f
+        out[7] = height
+        toAncestor(ancestor, view, beforeDraw).mapPoints(out)
+        return out
+    }
+
+    /** [view]'s pixels in [ancestor]'s own, in a matrix kept here. */
+    private fun toAncestor(ancestor: View, view: View, beforeDraw: Boolean): Matrix {
         windowToAncestor.reset()
         toWindow(ancestor, ancestorToWindow, beforeDraw).invert(windowToAncestor)
-        toWindow(view, viewToWindow, beforeDraw).postConcat(windowToAncestor)
-        out.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
-        viewToWindow.mapRect(out)
-        return out
+        val matrix = toWindow(view, viewToWindow, beforeDraw)
+        matrix.postConcat(windowToAncestor)
+        return matrix
     }
 }

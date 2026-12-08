@@ -4,10 +4,22 @@
 
 ### Added
 
-- Every clock style can be turned to any angle from −180° to 180°: a
-  Rotation slider in the Size tab, or two fingers in the preview while the
-  Position tab is open, snapping to every 45° with a tick. The time is turned
-  inside the face, so its place and size on the lock screen are unchanged.
+- Every clock style can be turned to any angle from −180° to 180°. Turn on
+  **Rotate** in the Position tab, then drag a corner of the frame around the
+  time (or use two fingers). It snaps to every 45° with a tick. The time is
+  turned inside the face, so its place and size on the lock screen are unchanged.
+- The clock sheet's options are split by what they change, instead of piling
+  up in the Size tab:
+  - **Size**: the clock's size;
+  - **Position**: Adaptive position and Rotate switches, then the date's place
+    and the smartspace card;
+  - **Digits**: how the hours and minutes are drawn, opacity, the figures'
+    height and weight, and the uploaded font;
+  - **Glass**, **Notifications**, **Fingerprint** as before;
+  - **Effects**: the shader over the time.
+
+  The Position tab is offered for every one of this module's clocks; one that
+  cannot be moved shows only Rotate.
 - An **Always-on display editor**, opened from the Always-on display row of
   Wallpaper & style's Lock screen list. It is laid out like Refine subject:
   Cancel and Save along the top, a preview of the always-on display, and a
@@ -35,9 +47,9 @@
   outlines, bent like CRT glass, with scan lines, a rolling bar and a faint
   flicker), or one the person uploads. The effect is off on the always-on
   display.
-- A **Clock files** screen in the module's app, opened from the Effects tab or
-  the app list. It uploads a TTF or OTF font (**Font: Uploaded** in the Effects
-  tab) and an AGSL shader (**Effect: Uploaded**). Each file is checked before it
+- A **Clock files** screen in the module's app, opened from the Digits or
+  Effects tab or the app list. It uploads a TTF or OTF font (**Font: Uploaded**
+  in the Digits tab) and an AGSL shader (**Effect: Uploaded**). Each file is checked before it
   is accepted: the font must load and the shader must compile. The files reach
   SystemUI and Wallpaper & style as libxposed remote files. The shader contract
   is in `clock/parts/ClockShaders.kt`.

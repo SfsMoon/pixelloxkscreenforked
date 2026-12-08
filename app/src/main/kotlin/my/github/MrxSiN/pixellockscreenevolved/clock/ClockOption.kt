@@ -28,6 +28,12 @@ data class ClockOption(
         /** With the clock's size. */
         SIZE,
 
+        /** With the position controls: where the clock and what stands around it go. */
+        POSITION,
+
+        /** A tab of its own for how the digits are drawn: their look, proportions and font. */
+        DIGITS,
+
         /** A tab of its own for how glass is drawn. */
         GLASS,
 
@@ -37,8 +43,15 @@ data class ClockOption(
         /** A tab of its own for the lock screen's fingerprint icon beside the clock. */
         FINGERPRINT,
 
-        /** A tab of its own for the shader over the time and an uploaded font. */
+        /** A tab of its own for the shader over the time. */
         EFFECTS,
+
+        /**
+         * No slider: chosen by hand on the preview, as the time is turned by a corner
+         * ([my.github.MrxSiN.pixellockscreenevolved.clock.ClockLooks.ROTATION_KEY]). Where the picker
+         * cannot show this module's tabs, it is a slider with the size after all.
+         */
+        PREVIEW,
     }
 
     init {

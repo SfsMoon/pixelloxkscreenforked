@@ -11,10 +11,11 @@ import android.widget.FrameLayout
 import android.widget.TextView
 
 /**
- * "Drag the clock to reposition it", said beside Wallpaper & style's lock
- * screen preview while the clock sheet's Position tab is open and the
- * position is not adaptive: the only times the preview's clock can be dragged
- * ([PickerClockDrag]).
+ * What a finger does to the preview's clock ([PickerClockDrag]), said beside
+ * Wallpaper & style's lock screen preview while the clock sheet's Position tab
+ * is open: "Drag a corner to turn the clock" while its Rotate switch is on,
+ * else "Drag the clock to reposition it" where the clock can be moved and its
+ * position is not adaptive, and nothing otherwise.
  *
  * The hint stands in the empty column left of the preview when that column is
  * wide enough to read it, and otherwise in the strip above the preview, so it
@@ -105,8 +106,20 @@ internal class PickerDragHint(
         val card = card ?: return
         val root = root ?: return
         // Cheapest first: the stored position is read through the picker's registry.
-        if (!state.isEditingPosition || !sheet.isShown || !card.isShown || state.shownPosition().adaptive) {
+        val says = when {
+            !state.isEditingPosition || !sheet.isShown || !card.isShown -> null
+            state.isRotating -> ROTATE_TEXT
+            state.previewedMovable && !state.shownPosition().adaptive -> TEXT
+            else -> null
+        }
+        if (says == null) {
             show(false)
+            return
+        }
+        if (hint.text != says) {
+            // Laid out and placed again for its new words before it shows them.
+            hint.text = says
+            placedBounds.setEmpty()
             return
         }
 
@@ -152,6 +165,7 @@ internal class PickerDragHint(
 
     private companion object {
         const val TEXT = "Drag the clock to reposition it"
+        const val ROTATE_TEXT = "Drag a corner to turn the clock"
         const val PREVIEW_CARD = "lock_preview_card"
         const val TEXT_APPEARANCE = "textAppearanceBodySmall"
         const val COLOUR = "colorOnSurfaceVariant"

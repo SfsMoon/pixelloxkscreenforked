@@ -19,10 +19,11 @@ import my.github.MrxSiN.pixellockscreenevolved.hook.Hooks
 
 /**
  * The tabs this module adds to Wallpaper & style's clock sheet, after Size: a
- * Position tab for this module's clocks that can be moved
- * ([ClockStyle.isMovable]), and a Glass tab for those drawn in glass, whose
- * glass options it shows ([ClockOption.Tab.GLASS]). Both ride on the Size
- * tab's slot in the same way, so what follows says Position for either.
+ * Position tab for every one of this module's clocks, where it is moved and
+ * turned, then a tab for each group of options the clock previewed has
+ * ([ClockOption.Tab]): Digits, Glass, Notifications, Fingerprint and Effects.
+ * All ride on the Size tab's slot in the same way, so what follows says
+ * Position for any.
  *
  * The sheet's tabs are a fixed enum (Style, Color, Size), each owning one
  * content view and one recorded height. The Position tab rides on the Size
@@ -182,6 +183,7 @@ internal class PickerPositionTab(
             val title = titleOf(tab)
             val glyph = when (tab) {
                 PickerClockState.SheetTab.POSITION -> PositionIconDrawable.Glyph.TAB
+                PickerClockState.SheetTab.DIGITS -> PositionIconDrawable.Glyph.TYPE
                 PickerClockState.SheetTab.GLASS -> PositionIconDrawable.Glyph.GLASS
                 PickerClockState.SheetTab.NOTIFICATIONS -> PositionIconDrawable.Glyph.BELL
                 PickerClockState.SheetTab.FINGERPRINT -> PositionIconDrawable.Glyph.FINGERPRINT
@@ -195,6 +197,7 @@ internal class PickerPositionTab(
 
     private fun titleOf(tab: PickerClockState.SheetTab): String = when (tab) {
         PickerClockState.SheetTab.POSITION -> TITLE
+        PickerClockState.SheetTab.DIGITS -> DIGITS_TITLE
         PickerClockState.SheetTab.GLASS -> GLASS_TITLE
         PickerClockState.SheetTab.NOTIFICATIONS -> NOTIFICATIONS_TITLE
         PickerClockState.SheetTab.FINGERPRINT -> FINGERPRINT_TITLE
@@ -315,6 +318,7 @@ internal class PickerPositionTab(
 
     private companion object {
         const val TITLE = "Position"
+        const val DIGITS_TITLE = "Digits"
         const val GLASS_TITLE = "Glass"
         const val NOTIFICATIONS_TITLE = "Notifications"
         const val FINGERPRINT_TITLE = "Fingerprint"

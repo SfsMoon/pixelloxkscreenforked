@@ -20,12 +20,14 @@ import android.graphics.drawable.Drawable
  * - [Glyph.GLASS]: Material Symbols "water_drop", the Glass tab's icon.
  * - [Glyph.BELL]: Material Symbols "notifications", the Notifications tab's icon.
  * - [Glyph.FINGERPRINT]: three rings around a core, as a fingerprint is drawn, the Fingerprint tab's icon.
+ * - [Glyph.TYPE]: a serif capital T, as type is drawn, the Digits tab's icon.
+ * - [Glyph.SPARKLE]: two four-pointed stars, the Effects tab's icon.
  * - [Glyph.DRAG]: a fingertip with an arrow above and below, beside the hint
  *   that the clock is dragged up and down the preview ([PickerDragHint]).
  */
 internal class PositionIconDrawable(private val sizePx: Int, glyph: Glyph = Glyph.TAB) : Drawable() {
 
-    enum class Glyph { TAB, DRAG, GLASS, BELL, FINGERPRINT, SPARKLE }
+    enum class Glyph { TAB, DRAG, GLASS, BELL, FINGERPRINT, TYPE, SPARKLE }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val path = Path().apply {
@@ -88,6 +90,26 @@ internal class PositionIconDrawable(private val sizePx: Int, glyph: Glyph = Glyp
                 addCircle(12f, 12f, 4f, Path.Direction.CW)
                 addCircle(12f, 12f, 2.5f, Path.Direction.CW)
                 addCircle(12f, 12f, 1f, Path.Direction.CW)
+            }
+            Glyph.TYPE -> {
+                // The bar with its serifs dropping at each end, the stem, and its foot.
+                moveTo(4f, 4f)
+                lineTo(20f, 4f)
+                lineTo(20f, 8.5f)
+                lineTo(18f, 8.5f)
+                lineTo(17.5f, 6.5f)
+                lineTo(13.5f, 6.5f)
+                lineTo(13.5f, 18f)
+                lineTo(16f, 18f)
+                lineTo(16f, 20f)
+                lineTo(8f, 20f)
+                lineTo(8f, 18f)
+                lineTo(10.5f, 18f)
+                lineTo(10.5f, 6.5f)
+                lineTo(6.5f, 6.5f)
+                lineTo(6f, 8.5f)
+                lineTo(4f, 8.5f)
+                close()
             }
             Glyph.SPARKLE -> {
                 // A four-pointed star, its sides curved in, and a small one beside it.

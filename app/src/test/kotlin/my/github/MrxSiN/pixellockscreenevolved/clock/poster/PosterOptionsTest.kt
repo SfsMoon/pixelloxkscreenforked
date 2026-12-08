@@ -57,6 +57,14 @@ class PosterOptionsTest {
         assertEquals("1000", bold.getValue(PosterOptions.HEIGHT_KEY).values.last())
         assertEquals(0.5f, PosterOptions.axisShareOf(5), 1e-6f)
     }
+    @Test
+    fun theFiguresAreChosenWithTheDigitsAndWhatStandsAroundThemWithThePosition() {
+        val tabs = PosterOptions.of(PosterFont.TALL).associate { it.key to it.tab }
+        listOf(PosterOptions.HOUR_KEY, PosterOptions.MINUTE_KEY, PosterOptions.OPACITY_KEY, PosterOptions.HEIGHT_KEY, PosterOptions.WEIGHT_KEY)
+            .forEach { assertEquals(it, my.github.MrxSiN.pixellockscreenevolved.clock.ClockOption.Tab.DIGITS, tabs[it]) }
+        listOf(PosterOptions.DATE_KEY, PosterOptions.SMARTSPACE_KEY)
+            .forEach { assertEquals(it, my.github.MrxSiN.pixellockscreenevolved.clock.ClockOption.Tab.POSITION, tabs[it]) }
+    }
 }
 
 class GlassLookTest {
@@ -136,4 +144,5 @@ class SurfaceLookTest {
         )
         assert(requireNotNull(glass.look).tint >= 0.3f)
     }
+
 }

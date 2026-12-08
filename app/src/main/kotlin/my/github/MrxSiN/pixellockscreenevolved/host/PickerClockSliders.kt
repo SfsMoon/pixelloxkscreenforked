@@ -28,9 +28,13 @@ import my.github.MrxSiN.pixellockscreenevolved.hook.HostPatch
  * Size tab: the picker has a switch there and no slider, so a "Clock size" row
  * is added, built from the picker's own slider layout so it looks like the one
  * in the Style tab and copying that slider's colours as the wallpaper changes
- * them. The Position tab ([PickerPositionTab]) shows its Adaptive switch
- * ([PickerPositionRows]) in the same slot, and says beside the preview that the
- * clock can be dragged ([PickerDragHint]). Either previews at once; Apply
+ * them. The tabs this module adds ([PickerPositionTab]) ride in the same slot:
+ * Position shows its Adaptive and Rotate switches ([PickerPositionRows]) and
+ * the options about what stands around the clock, and says beside the
+ * preview what a finger does there ([PickerDragHint]); Digits, Glass,
+ * Notifications, Fingerprint and Effects show the sliders of their options
+ * ([ClockOption.Tab]). An option chosen by hand on the preview has no slider
+ * ([ClockOption.Tab.PREVIEW]). Each previews at once; Apply
  * stores them through [PickerClockSettings]. [PickerSizeTab] lays the slot out
  * for the clock previewed and the tab open.
  */
@@ -87,30 +91,44 @@ internal class PickerClockSliders(
         sliders.onValueChange(size.slider) { value, fromUser -> if (fromUser) state.chooseSizeStep(value) }
         followColours(sliders, presetSlider, size.slider)
 
-        val position = positionTab?.let { PickerPositionRows(sheet, state, colors).view }
+        val positionRows = positionTab?.let { PickerPositionRows(sheet, state, colors) }?.takeIf { it.view != null }
+        val position = positionRows?.view
         if (position != null) PickerDragHint(sheet, state, colors)
         val rows = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             tag = SIZE_LABEL
             addView(size.row)
         }
-        // Options outside the size have tabs of their own where this module can add tabs; elsewhere they join the size's.
-        val tabRows = if (positionTab == null) {
+        // Options outside the size have tabs of their own where this module can add tabs; elsewhere they join the size's,
+        // and an option chosen by hand on the preview gets a slider there after all.
+        val tabs = position != null
+        val tabRows = if (!tabs) {
             emptyMap()
         } else {
-            optionTabs.values.mapNotNull(PickerClockState.SheetTab::of).distinct()
+            optionTabs.values.mapNotNull(PickerClockState.SheetTab::of).filter { it != PickerClockState.SheetTab.POSITION }.distinct()
                 .associateWith { LinearLayout(context).apply { orientation = LinearLayout.VERTICAL } }
         }
         val options = optionTabs.mapNotNull { (key, tab) ->
+            if (tabs && tab == ClockOption.Tab.PREVIEW) return@mapNotNull null
             optionRow(sliders, sheet, key, presetSlider)?.also {
-                (PickerClockState.SheetTab.of(tab)?.let(tabRows::get) ?: rows).addView(it.row.row)
+                val sheetTab = if (tabs) PickerClockState.SheetTab.of(tab) else null
+                when (sheetTab) {
+                    null -> rows.addView(it.row.row)
+                    PickerClockState.SheetTab.POSITION -> positionRows?.add(it.row.row)
+                    else -> tabRows[sheetTab]?.addView(it.row.row)
+                }
             }
         }
+        // Where an uploaded file is chosen, a link to where it is uploaded.
+        tabRows[PickerClockState.SheetTab.DIGITS]?.addView(uploadRow(context))
         tabRows[PickerClockState.SheetTab.EFFECTS]?.addView(uploadRow(context))
         var steps = 0
         var optionsShownFor: ClockStyle? = null
         val onStyle = { style: ClockStyle? ->
-            positionTab?.isAvailable = style?.isMovable == true
+            // Every clock of this module can be turned; only one that can be moved is offered Adaptive position.
+            positionTab?.isAvailable = style != null
+            state.previewedMovable = style?.isMovable == true
+            positionRows?.showFor(style?.isMovable == true)
             tabRows.keys.forEach { tab ->
                 positionTab?.setAvailable(tab, style?.let(ClockLooks::allOptions)?.any { PickerClockState.SheetTab.of(it.tab) == tab } == true)
             }

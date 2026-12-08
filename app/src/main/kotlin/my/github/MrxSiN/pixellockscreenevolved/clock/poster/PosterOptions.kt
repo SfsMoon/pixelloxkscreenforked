@@ -39,11 +39,11 @@ object PosterOptions {
     fun of(font: PosterFont): List<ClockOption> = listOf(
         look(HOUR_KEY, "Hours", font.hourLook),
         look(MINUTE_KEY, "Minutes", font.minuteLook),
-        ClockOption(OPACITY_KEY, "Opacity", OPACITY_PERCENT.map { "$it%" }, OPACITY_PERCENT.lastIndex),
+        ClockOption(OPACITY_KEY, "Opacity", OPACITY_PERCENT.map { "$it%" }, OPACITY_PERCENT.lastIndex, ClockOption.Tab.DIGITS),
         axis(HEIGHT_KEY, "Height", font.heights),
         axis(WEIGHT_KEY, "Weight", font.weights),
-        ClockOption(DATE_KEY, "Date", DatePlace.entries.map { it.title }, DatePlace.ABOVE.ordinal),
-        ClockOption(SMARTSPACE_KEY, "Smartspace", SMARTSPACE, 0),
+        ClockOption(DATE_KEY, "Date", DatePlace.entries.map { it.title }, DatePlace.ABOVE.ordinal, ClockOption.Tab.POSITION),
+        ClockOption(SMARTSPACE_KEY, "Smartspace", SMARTSPACE, 0, ClockOption.Tab.POSITION),
     ) + GlassLook.options + SurfaceLook.Surface.NOTIFICATIONS.options + SurfaceLook.Surface.FINGERPRINT.options
 
     /** Whether SystemUI's smartspace card is shown at [step]. */
@@ -62,12 +62,13 @@ object PosterOptions {
     fun axisShareOf(step: Int): Float = step.coerceIn(0, AXIS_STEPS - 1) / (AXIS_STEPS - 1f)
 
     private fun look(key: String, label: String, default: GlyphLook) =
-        ClockOption(key, label, GlyphLook.entries.map { it.title }, default.ordinal)
+        ClockOption(key, label, GlyphLook.entries.map { it.title }, default.ordinal, ClockOption.Tab.DIGITS)
 
     private fun axis(key: String, label: String, range: AxisRange) = ClockOption(
         key, label,
         List(AXIS_STEPS) { "${(range.at(axisShareOf(it))).roundToInt()}" },
         (range.initialShare * (AXIS_STEPS - 1)).roundToInt(),
+        ClockOption.Tab.DIGITS,
     )
 }
 

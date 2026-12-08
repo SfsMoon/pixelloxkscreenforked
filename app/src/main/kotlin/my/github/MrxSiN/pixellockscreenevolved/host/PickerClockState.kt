@@ -139,12 +139,14 @@ internal class PickerClockState(private val api: ClockPluginApi) {
 
     /** The tabs this module adds to the clock sheet, riding on its Size tab's slot ([PickerPositionTab]). */
     enum class SheetTab {
-        POSITION, GLASS, NOTIFICATIONS, FINGERPRINT, EFFECTS;
+        POSITION, DIGITS, GLASS, NOTIFICATIONS, FINGERPRINT, EFFECTS;
 
         companion object {
-            /** The tab an option shown outside the Size tab is in, or null for the Size tab. */
+            /** The tab an option shown outside the Size tab is in, or null for the Size tab and for one with no slider. */
             fun of(tab: ClockOption.Tab): SheetTab? = when (tab) {
-                ClockOption.Tab.SIZE -> null
+                ClockOption.Tab.SIZE, ClockOption.Tab.PREVIEW -> null
+                ClockOption.Tab.POSITION -> POSITION
+                ClockOption.Tab.DIGITS -> DIGITS
                 ClockOption.Tab.GLASS -> GLASS
                 ClockOption.Tab.NOTIFICATIONS -> NOTIFICATIONS
                 ClockOption.Tab.FINGERPRINT -> FINGERPRINT
@@ -171,6 +173,17 @@ internal class PickerClockState(private val api: ClockPluginApi) {
 
     private val tabListeners = mutableListOf<(SheetTab?) -> Unit>()
 
+    /** Whether the Position tab's Rotate switch is on: a corner of the time then turns it rather than stretching it. */
+    @Volatile
+    var rotateMode = false
+
+    /** Whether the time is being turned by hand now: the Position tab open with its Rotate switch on. */
+    val isRotating: Boolean get() = rotateMode && isEditingPosition
+
+    /** Whether the clock previewed can be moved down the lock screen ([my.github.MrxSiN.pixellockscreenevolved.clock.ClockStyle.isMovable]). */
+    @Volatile
+    var previewedMovable = true
+
     /** Calls [listener] whenever one of this module's tabs opens or closes from now on. */
     fun onTabChanged(listener: (SheetTab?) -> Unit) {
         tabListeners.add(listener)
@@ -182,6 +195,7 @@ internal class PickerClockState(private val api: ClockPluginApi) {
         chosenPosition = null
         chosenOptions.clear()
         chosenFrame = null
+        rotateMode = false
         openTab = null
     }
 

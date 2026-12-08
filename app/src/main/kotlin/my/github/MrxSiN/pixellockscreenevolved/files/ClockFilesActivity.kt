@@ -25,7 +25,7 @@ import my.github.MrxSiN.pixellockscreenevolved.clock.parts.ClockShaders
 /**
  * The module's one screen: where a person uploads a font for the time and an
  * AGSL shader to draw it through, then picks them per clock in Wallpaper &
- * style (Effects tab: Font: Uploaded, Effect: Uploaded).
+ * style (Digits tab: Font: Uploaded; Effects tab: Effect: Uploaded).
  *
  * A file is chosen through the system's document picker, checked here (the
  * font must load, the shader must compile against [ClockShaders]' contract),
@@ -56,7 +56,7 @@ class ClockFilesActivity : Activity() {
         status = text("", 14f).also(column::addView)
 
         column.addView(text("Font", 20f).apply { setPadding(0, dp(24), 0, dp(4)) })
-        column.addView(text("A TTF or OTF file. In Wallpaper & style, open a clock's Effects tab and set Font to Uploaded.", 14f))
+        column.addView(text("A TTF or OTF file. In Wallpaper & style, open a clock's Digits tab and set Font to Uploaded.", 14f))
         fontState = text("", 14f).also(column::addView)
         column.addView(row(button("Choose font") { pick(REQUEST_FONT) }, button("Remove") { remove(ClockFileNames.FONT) }))
 

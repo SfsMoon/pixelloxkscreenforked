@@ -37,6 +37,13 @@ class ClockLooksTest {
     }
 
     @Test
+    fun theTimeIsTurnedOnThePreviewAndItsFontChosenWithTheDigits() {
+        assertEquals(ClockOption.Tab.PREVIEW, ClockLooks.options.first { it.key == ClockLooks.ROTATION_KEY }.tab)
+        assertEquals(ClockOption.Tab.DIGITS, ClockLooks.options.first { it.key == ClockLooks.FONT_KEY }.tab)
+        assertEquals(ClockOption.Tab.EFFECTS, ClockLooks.options.first { it.key == ClockLooks.EFFECT_KEY }.tab)
+    }
+
+    @Test
     fun theAlwaysOnDisplayIsNoLongerChosenPerClock() {
         assertTrue(ClockLooks.options.none { it.key.contains("AOD") || it.key.contains("WAKE") })
     }
